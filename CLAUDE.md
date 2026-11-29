@@ -1,6 +1,8 @@
 # CLAUDE.md — s3xy-ha-bridge
 
-Shared project notes for Claude and Codex are linked from [AGENTS.md](AGENTS.md). Start with [STATUS.md](STATUS.md), [TODO.md](TODO.md) and [DECISIONS.md](DECISIONS.md) for the current hardware results and next test. The BlueZ development history and protocol notes below provide background.
+@AGENTS.md
+
+The BlueZ development history and protocol notes below provide background.
 
 ## Goal
 Control an Enhance Auto **S3XY Commander (Gen 2)** in a Tesla from **Home Assistant** without an ESP32.
