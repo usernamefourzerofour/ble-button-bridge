@@ -4,6 +4,8 @@ Updated 2026-12-14. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 ## Ready for hardware test
 
+Firmware **0.1.12** adds display countdowns for the battery power-off and the next auto press on top of Codex's 0.1.11 gesture trials. Validated with `esphome config` only.
+
 Firmware **0.1.11** adds [manual gesture tests](esphome/README.md#gesture-tests-0111). The owner confirms single press works. The firmware revision for that observation is unspecified. ESPHome 2026.11.3 config and source generation passed locally. A host simulation checked all 11 sequences at four requested delays. No vehicle results for the diagnostic controls yet.
 
 Firmware **0.1.10**: owner report on 0.1.9, the device did not power itself off after USB was removed. It is not yet known whether the **USB power** sensor changed. 0.1.10 counts ACIN or VBUS as USB power and logs the raw AXP192 status register on every change, so the next unplug test shows which input the USB-C port feeds. Log evidence from the owner (0.1.10, ESPHome 2026.11.3, 2026-12-14 19:39–19:40): after unplugging, the AXP192 status read 0x01 (ACIN and VBUS both absent), **USB power** went off, the 10 s countdown started and `Powering off (no USB power)` was logged, followed by an API disconnect. The API reconnected afterwards. Whether the device stayed off until USB was plugged back in is not yet confirmed. The status value with USB connected was not in the log.

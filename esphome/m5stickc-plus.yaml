@@ -21,6 +21,10 @@ globals:
   - id: usb_power_seen
     type: bool
     initial_value: "false"
+  # millis() when the battery power-off happens (for the display countdown)
+  - id: shutdown_at_ms
+    type: uint32_t
+    initial_value: "0"
 
 interval:
   - interval: 1s
@@ -109,20 +113,40 @@ display:
       const auto orange = Color(255, 150, 0);
       const auto grey = Color(140, 140, 140);
       it.fill(Color::BLACK);
-      it.print(10, 8, id(font_title), white, "S3XY button");
+      it.print(10, 4, id(font_title), white, "S3XY button");
       if (id(s3xy_link)->subscribed()) {
-        it.print(10, 51, id(font_text), green, "Commander ready");
+        it.print(10, 42, id(font_text), green, "Commander ready");
       } else if (id(commander_connected).state) {
-        it.print(10, 51, id(font_text), orange, "Commander linking...");
+        it.print(10, 42, id(font_text), orange, "Commander linking...");
       } else {
-        it.print(10, 51, id(font_text), orange, "Waiting for Commander");
+        it.print(10, 42, id(font_text), orange, "Waiting for Commander");
       }
       if (api::global_api_server != nullptr && api::global_api_server->is_connected()) {
-        it.print(10, 78, id(font_text), green, "Home Assistant OK");
+        it.print(10, 64, id(font_text), green, "Home Assistant OK");
       } else if (wifi::global_wifi_component->is_connected()) {
-        it.print(10, 78, id(font_text), grey, "Wi-Fi OK, no HA");
+        it.print(10, 64, id(font_text), grey, "Wi-Fi OK, no HA");
       } else {
-        it.print(10, 78, id(font_text), orange, "No Wi-Fi");
+        it.print(10, 64, id(font_text), orange, "No Wi-Fi");
+      }
+      // Countdowns: battery power-off first, then the next auto press
+      auto seconds_left = [](uint32_t target) -> uint32_t {
+        const int32_t ms = (int32_t) (target - millis());
+        return ms > 0 ? (uint32_t) (ms + 999) / 1000 : 0;
+      };
+      auto print_countdown = [&](Color color, const char *label, uint32_t left) {
+        const unsigned s = (unsigned) left;
+        if (s >= 3600) {
+          it.printf(10, 86, id(font_text), color, "%s %u:%02u:%02u", label, s / 3600, (s / 60) % 60, s % 60);
+        } else if (s >= 60) {
+          it.printf(10, 86, id(font_text), color, "%s %u:%02u", label, s / 60, s % 60);
+        } else {
+          it.printf(10, 86, id(font_text), color, "%s %u s", label, s);
+        }
+      };
+      if (id(battery_shutdown).is_running()) {
+        print_countdown(Color(255, 60, 60), "Power off in", seconds_left(id(shutdown_at_ms)));
+      } else if (id(auto_press).state) {
+        print_countdown(white, "Next press in", seconds_left(id(auto_press_next_ms)));
       }
       const uint8_t charge_reg = 0x01;
       uint8_t charge_status = 0;
@@ -234,6 +258,10 @@ script:
             lambda: return id(screen_timeout).state > 0;
           then:
             - delay: !lambda return (uint32_t) (id(screen_timeout).state * 1000.0f);
+            # Keep the power-off countdown visible
+            - wait_until:
+                condition:
+                  lambda: return !id(battery_shutdown).is_running();
             - script.execute: screen_sleep
   - id: screen_sleep
     mode: queued
@@ -255,6 +283,7 @@ script:
           tag: s3xy
           format: "USB power lost, powering off in %.0f s unless it returns"
           args: [id(battery_shutdown_delay).state]
+      - lambda: id(shutdown_at_ms) = millis() + (uint32_t) (id(battery_shutdown_delay).state * 1000.0f);
       - delay: !lambda return (uint32_t) (id(battery_shutdown_delay).state * 1000.0f);
       - if:
           condition:

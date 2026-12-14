@@ -78,3 +78,6 @@ Park the car, disable **Auto press**, and wait for Commander ready. Use distinct
 | L4 | `01 → 00` (fixed 1500 ms hold) |
 
 Start with S1–S3. Compare S1, D3 and L3 at the same delay. Try D4 again at 150 ms. Packet delay sets each requested gap (5–2000 ms) except L4. It has no effect on a single notification. The ESPHome scheduler and BLE connection can affect actual timing. Each TX line shows the test ID, bytes, local result and milliseconds since boot. Record which action ran and how many times. ESP_OK only confirms local acceptance. A disconnect or notification unsubscribe cancels pending packets.
+
+## M5StickC Plus countdowns
+The screen shows a countdown on its third line. **Power off in …** (red) runs while the battery power-off delay counts down, and the screen stays on until it ends. **Next press in …** (white) shows the time to the next auto press while **Auto press** is on. Times of a minute or more are shown as m:ss or h:mm:ss.

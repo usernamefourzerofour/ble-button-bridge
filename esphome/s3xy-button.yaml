@@ -17,7 +17,7 @@ esphome:
   min_version: 2026.11.0
 
 substitutions:
-  s3xy_firmware_version: "0.1.11"
+  s3xy_firmware_version: "0.1.12"
   s3xy_button_id: SABRINASNS
 
 external_components:
@@ -98,6 +98,12 @@ esp32_ble_server:
         id: commander_connected
         state: false
 
+globals:
+  # millis() of the next auto press (for a display countdown)
+  - id: auto_press_next_ms
+    type: uint32_t
+    initial_value: "0"
+
 binary_sensor:
   - platform: template
     id: commander_connected
@@ -131,6 +137,7 @@ script:
                         - script.execute: press_long
                       else:
                         - script.execute: press_single
+            - lambda: id(auto_press_next_ms) = millis() + (uint32_t) (id(auto_press_interval).state * 1000.0f);
             - delay: !lambda return (uint32_t) (id(auto_press_interval).state * 1000.0f);
   # Single: 01, 00, C1 01, 00
   - id: press_single
