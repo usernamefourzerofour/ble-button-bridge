@@ -203,12 +203,12 @@ script:
   - id: screen_backlight
     mode: queued
     parameters:
-      on: bool
+      backlight_on: bool
     then:
       - lambda: |-
           uint8_t reg = 0x12, outputs = 0;
           if (id(bus_i2c)->write_readv(0x34, &reg, 1, &outputs, 1) != i2c::ERROR_OK) return;
-          outputs = on ? (outputs | 0x04) : (outputs & ~0x04);
+          outputs = backlight_on ? (outputs | 0x04) : (outputs & ~0x04);
           const uint8_t data[2] = {reg, outputs};
           id(bus_i2c)->write(0x34, data, 2);
   # Turn the screen on and (re)start the idle timer. Timeout 0 keeps it on.
@@ -217,7 +217,7 @@ script:
     then:
       - script.execute:
           id: screen_backlight
-          on: true
+          backlight_on: true
       - switch.template.publish:
           id: screen
           state: true
@@ -234,7 +234,7 @@ script:
       - script.stop: screen_wake
       - script.execute:
           id: screen_backlight
-          on: false
+          backlight_on: false
       - switch.template.publish:
           id: screen
           state: false
