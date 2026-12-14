@@ -4,6 +4,8 @@ Updated 2026-12-14. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 ## Ready for hardware test
 
+Firmware **0.1.16** sets the Auto press interval to 1800 seconds on first launch, including upgrades with a saved value. Later changes are restored normally.
+
 Firmware **0.1.15** restores Auto press and adds Press on USB power (M5StickC Plus, default on). ESPHome 2026.11.3 compiled the example successfully. A host simulation of the YAML actions checked both switch combinations (all four states), late subscription, reconnect, cancellation and manual enable. Physical power cycling and vehicle response remain unverified.
 
 Firmware **0.1.14** arms battery shutdown on the first valid USB reading and updates the M5StickC Plus display. The owner saw USB unplugged in HA and reported the power-off countdown after reconnecting and removing USB again (running firmware and ESPHome versions unspecified). ESPHome 2026.11.3 config and full build passed with the example board settings. Generated code enables initial state triggers for USB. Display preview is a host simulation. First unplug and physical display remain to be verified.

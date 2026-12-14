@@ -55,3 +55,7 @@ ESPHome 2026.11.3 generated set_trigger_on_initial_state(false) for USB by defau
 ## 2026-12-14. Restore Auto press and separate USB presses
 
 0.1.15 supersedes the earlier ALWAYS_OFF choice. Sync switch changes to flash and flush preferences before AXP192 shutdown. Restored Auto press waits an interval. Manual enable still acts immediately. The M5 USB sensor arms a single press on its initial powered reading or a rising edge. Wait for subscription and an idle sender. A pending USB press suppresses interval presses. Restart the interval after dispatching the single. Unplugging or disabling the USB option cancels the wait. BLE reconnects alone never rearm it.
+
+## 2026-12-14. Set Auto press to 30 minutes
+
+A saved template number takes priority over initial_value. Apply 1800 seconds once before scheduling and save a migration flag so subsequent edits survive restarts.

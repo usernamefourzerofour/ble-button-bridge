@@ -18,6 +18,17 @@ esphome:
   on_boot:
     - priority: -100
       then:
+        # A saved interval overrides initial_value. Apply 30 minutes once on upgrade.
+        - if:
+            condition:
+              lambda: return !id(interval_1800_applied);
+            then:
+              - number.set:
+                  id: auto_press_interval
+                  value: 1800
+              - lambda: id(interval_1800_applied) = true;
+              - lambda: interval_1800_applied->update();  # Stage the restore flag before flushing flash.
+              - lambda: global_preferences->sync();
         # Start restored schedules only after the interval and gesture have loaded.
         - lambda: id(press_controls_ready) = true;
         - if:
@@ -27,7 +38,7 @@ esphome:
               - script.execute: auto_press_loop
 
 substitutions:
-  s3xy_firmware_version: "0.1.15"
+  s3xy_firmware_version: "0.1.16"
   s3xy_button_id: SABRINASNS
 
 external_components:
@@ -109,6 +120,10 @@ esp32_ble_server:
         state: false
 
 globals:
+  - id: interval_1800_applied
+    type: bool
+    restore_value: true
+    initial_value: "false"
   - id: press_controls_ready
     type: bool
     initial_value: "false"
@@ -309,7 +324,7 @@ number:
     min_value: 5
     max_value: 86400
     step: 1
-    initial_value: 60
+    initial_value: 1800
     optimistic: true
     restore_value: true
 
