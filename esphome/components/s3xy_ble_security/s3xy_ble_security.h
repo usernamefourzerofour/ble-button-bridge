@@ -15,6 +15,7 @@
 #include "esphome/components/esp32_ble_server/ble_service.h"
 #include "esphome/core/component.h"
 #include "esphome/core/log.h"
+#include "esphome/core/hal.h"
 
 namespace esphome::s3xy_ble_security {
 
@@ -89,6 +90,7 @@ class S3XYBLESecurity : public Component {
           if (this->subscribed_) {
             this->notify_client_ = write.conn_id;
           } else {
+            this->stop_test_();
             this->notify_client_.reset();
             this->front_button_down_ = false;
           }
@@ -98,6 +100,7 @@ class S3XYBLESecurity : public Component {
         break;
       }
       case ESP_GATTS_DISCONNECT_EVT:
+        this->stop_test_();
         this->notify_client_.reset();
         this->link_allowed_ = false;
         this->subscribed_ = false;
@@ -119,7 +122,7 @@ class S3XYBLESecurity : public Component {
   bool subscribed() const { return this->subscribed_; }
 
   void set_front_button(bool down) {
-    if (!this->subscribed_ || down == this->front_button_down_)
+    if (this->test_ || !this->subscribed_ || down == this->front_button_down_)
       return;
     this->front_button_down_ = down;
     this->notify_->set_value({static_cast<uint8_t>(down ? 0x01 : 0x00)});
@@ -128,12 +131,13 @@ class S3XYBLESecurity : public Component {
   }
 
   // Send one gesture packet and log the stack's return status, which ESPHome's notify() does not expose.
-  void send_gesture_packet(const char *gesture, std::initializer_list<uint8_t> packet) {
+  bool send_gesture_packet(const char *gesture, std::initializer_list<uint8_t> packet) {
     if (!this->notify_client_ || !this->notify_handle_) {
       ESP_LOGW("s3xy", "%s packet skipped: no subscribed client or notification handle", gesture);
-      return;
+      return false;
     }
 
+    const auto timestamp = static_cast<unsigned long>(millis());
     this->notify_->set_value(packet);
     auto &value = this->notify_->get_value();
     // Send a GATT notification and capture the return status that ESPHome's notify() does not expose.
@@ -141,14 +145,44 @@ class S3XYBLESecurity : public Component {
         esp_ble_gatts_send_indicate(this->server_->get_gatts_if(), *this->notify_client_, *this->notify_handle_,
                                    static_cast<uint16_t>(value.size()), value.data(), false);
     if (value.size() == 1) {
-      ESP_LOGI("s3xy", "%s TX %02X: %s", gesture, static_cast<unsigned>(value[0]), esp_err_to_name(result));
+      ESP_LOGI("s3xy", "%s TX %02X: %s at %lu ms", gesture, static_cast<unsigned>(value[0]), esp_err_to_name(result), timestamp);
     } else {
-      ESP_LOGI("s3xy", "%s TX %02X %02X: %s", gesture, static_cast<unsigned>(value[0]),
-               static_cast<unsigned>(value[1]), esp_err_to_name(result));
+      ESP_LOGI("s3xy", "%s TX %02X %02X: %s at %lu ms", gesture, static_cast<unsigned>(value[0]),
+               static_cast<unsigned>(value[1]), esp_err_to_name(result), timestamp);
     }
+    return result == ESP_OK;
+  }
+
+  // Order matches Test sequence in s3xy-button.yaml. Each word is one notification.
+  void start_test(size_t index, uint32_t gap) {
+    static constexpr Trial trials[] = {
+        {"S1", 4, {0x01, 0x00, 0xC101, 0x00}},
+        {"S2", 2, {0x01, 0x00}},
+        {"S3", 1, {0xC101}},
+        {"D1", 1, {0xC102}},
+        {"D2", 2, {0xC102, 0x00}},
+        {"D3", 4, {0x01, 0x00, 0xC102, 0x00}},
+        {"D4", 4, {0x01, 0x00, 0x01, 0x00}},
+        {"L1", 1, {0xC301}},
+        {"L2", 2, {0xC301, 0x00}},
+        {"L3", 4, {0x01, 0x00, 0xC301, 0x00}},
+        {"L4", 2, {0x01, 0x00}, 1500},
+    };
+    if (index >= std::size(trials) || !this->ready_for_press() || this->front_button_down_)
+      return;
+    this->test_ = &trials[index];
+    this->test_gap_ = this->test_->fixed_gap ? this->test_->fixed_gap : gap;
+    this->test_step_ = 0;
+    ESP_LOGI("s3xy", "Test %s: %u packets, gap %lu ms", this->test_->name,
+             unsigned(this->test_->count), static_cast<unsigned long>(this->test_gap_));
+    this->next_packet_();
   }
 
   bool ready_for_press() const {
+    if (this->test_) {
+      ESP_LOGW("s3xy", "Press skipped during test %s", this->test_->name);
+      return false;
+    }
     if (this->subscribed_) {
       return true;
     }
@@ -167,6 +201,41 @@ class S3XYBLESecurity : public Component {
   }
 
  private:
+  struct Trial {
+    const char *name;
+    uint8_t count;
+    uint16_t packets[4];
+    uint32_t fixed_gap{0};
+  };
+  const Trial *test_{nullptr};
+  uint32_t test_gap_{0};
+  uint8_t test_step_{0};
+
+  void stop_test_() {
+    if (this->test_) {
+      this->cancel_timeout("gesture_test");
+      ESP_LOGW("s3xy", "Test %s interrupted", this->test_->name);
+      this->test_ = nullptr;
+    }
+  }
+
+  void next_packet_() {
+    if (!this->test_)
+      return;
+    const auto word = this->test_->packets[this->test_step_++];
+    const auto low = static_cast<uint8_t>(word);
+    const bool ok = word <= 0xFF
+        ? this->send_gesture_packet(this->test_->name, {low})
+        : this->send_gesture_packet(this->test_->name, {static_cast<uint8_t>(word >> 8), low});
+    if (!ok) {
+      this->stop_test_();
+    } else if (this->test_step_ == this->test_->count) {
+      this->test_ = nullptr;
+    } else {
+      this->set_timeout("gesture_test", this->test_gap_, [this]() { this->next_packet_(); });
+    }
+  }
+
   void remove_bond_(esp_bd_addr_t peer) {
     if (esp_ble_remove_bond_device(peer) != ESP_OK) {
       this->forget_peer_ = false;

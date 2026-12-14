@@ -2,7 +2,9 @@
 
 ## 1. Verify the double- and long-press BLE sequences
 
-Implemented in firmware 0.1.6. Build and hardware result pending. Keep pairing and the physical button path as the baseline. With the car parked and the screen showing `Commander ready`, assign a known-working action such as cabin lights to one gesture at a time. Trigger the HA button once per trial.
+Start with [the 0.1.11 tests](esphome/README.md#gesture-tests-0111). Record firmware and ESPHome versions, packet delays and vehicle actions for S1–S3, then D1–D4 and L1–L4. Compare with the regular HA buttons below.
+
+Regular HA candidates implemented in firmware 0.1.6. Build and hardware result pending. Keep pairing and the physical button path as the baseline. With the car parked and the screen showing `Commander ready`, assign a known-working action such as cabin lights to one gesture at a time. Trigger the HA button once per trial.
 
 - Double press: `01 → 00 → 01 → 00 → C1 02 → 00`. The five gaps are 100, 150, 100, 10 and 10 ms. Expect six `Double press TX` log lines.
 - Long press: `01 → C3 01 → 00`. The gaps are 1000 and 10 ms. Expect three `Long press TX` log lines.

@@ -39,3 +39,7 @@ The owner asked for the device to turn off when it is not on fixed power. Firmwa
 ## 2026-12-14. Validate the pushed package, not only local copies
 
 The 0.1.9 commit emptied `esphome/s3xy-button.yaml` by mistake. Local validation used a separate copy, so it passed while the owner's build failed with "Source for extension of ID 'commander_connected' was not found". After pushing, run `esphome config` against the git package form (`url`, `ref: main`, `files`, `refresh: always`) as well.
+
+## 2026-12-14. Isolate gesture tests from normal use
+
+0.1.11 adds manual trials to compare raw edges, gesture codes and combined packets without reflashing. S1, D3 and L3 differ only by gesture code. Keep the existing HA actions and physical button mapping until a vehicle test confirms a replacement. Reject trials during interval presses or active presses. Snapshot settings at start and cancel pending packets on loss of subscription.

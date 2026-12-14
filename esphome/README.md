@@ -58,3 +58,23 @@ The screen turns off after **Screen timeout** seconds (number, default 30, 0 = a
 
 ## M5StickC Plus power-off on battery
 **Power off on battery** (switch, on by default) turns the device off when USB power has been gone for **Battery shutdown delay** seconds (default 30). If USB returns within the delay, nothing happens. Plugging USB back in turns it on again. The feature only acts after the **USB power** sensor has been on at least once since boot, so a device started on battery with the power button stays on until USB is connected and removed. The **USB power** sensor reads AXP192 register 0x00 bit 7 (ACIN) or bit 5 (VBUS), and the log shows the raw value on every change. Check that it follows the cable before relying on the feature.
+
+## Gesture tests (0.1.11)
+
+Park the car, disable **Auto press**, and wait for Commander ready. Use distinct, harmless actions for single, double and long. First confirm that **Press** works. Choose **Test sequence**, leave **Packet delay** at 10 ms and tap **Send test** once. Wait for the result before the next test. Selecting a sequence never sends a press.
+
+| Test | Notifications in order |
+| --- | --- |
+| S1 | `01 → 00 → C1 01 → 00` |
+| S2 | `01 → 00` |
+| S3 | `C1 01` |
+| D1 | `C1 02` |
+| D2 | `C1 02 → 00` |
+| D3 | `01 → 00 → C1 02 → 00` |
+| D4 | `01 → 00 → 01 → 00` |
+| L1 | `C3 01` |
+| L2 | `C3 01 → 00` |
+| L3 | `01 → 00 → C3 01 → 00` |
+| L4 | `01 → 00` (fixed 1500 ms hold) |
+
+Start with S1–S3. Compare S1, D3 and L3 at the same delay. Try D4 again at 150 ms. Packet delay sets each requested gap (5–2000 ms) except L4. It has no effect on a single notification. The ESPHome scheduler and BLE connection can affect actual timing. Each TX line shows the test ID, bytes, local result and milliseconds since boot. Record which action ran and how many times. ESP_OK only confirms local acceptance. A disconnect or notification unsubscribe cancels pending packets.

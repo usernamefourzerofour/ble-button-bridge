@@ -17,7 +17,7 @@ esphome:
   min_version: 2026.11.0
 
 substitutions:
-  s3xy_firmware_version: "0.1.10"
+  s3xy_firmware_version: "0.1.11"
   s3xy_button_id: SABRINASNS
 
 external_components:
@@ -225,6 +225,20 @@ button:
     on_press:
       - script.execute: press_long
 
+  - platform: template
+    name: Send test
+    icon: mdi:test-tube
+    on_press:
+      - lambda: |-
+          if (id(auto_press).state || id(press_single).is_running() ||
+              id(press_double).is_running() || id(press_long).is_running()) {
+            ESP_LOGW("s3xy", "Test skipped: turn off Auto press and wait for presses to finish");
+            return;
+          }
+          auto index = id(test_sequence).active_index();
+          if (index.has_value())
+            id(s3xy_link)->start_test(*index, static_cast<uint32_t>(id(packet_delay).state));
+
 switch:
   - platform: template
     id: auto_press
@@ -240,6 +254,16 @@ switch:
 
 number:
   - platform: template
+    id: packet_delay
+    name: Packet delay
+    unit_of_measurement: ms
+    mode: box
+    min_value: 5
+    max_value: 2000
+    step: 5
+    initial_value: 10
+    optimistic: true
+  - platform: template
     id: auto_press_interval
     name: Auto press interval
     icon: mdi:timer-cog-outline
@@ -254,6 +278,13 @@ number:
     restore_value: true
 
 select:
+  - platform: template
+    id: test_sequence
+    name: Test sequence
+    # Keep in sync with the trial table in S3XYBLESecurity::start_test.
+    options: [S1, S2, S3, D1, D2, D3, D4, L1, L2, L3, L4]
+    initial_option: S1
+    optimistic: true
   - platform: template
     id: auto_press_gesture
     name: Auto press gesture

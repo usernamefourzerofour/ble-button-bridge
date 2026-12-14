@@ -1,8 +1,10 @@
 # Project status
 
-Updated 2026-11-22. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and S3XY Commander. The ESPHome variant uses the native Home Assistant API. The Linux/BlueZ MQTT add-on remains an alternative, with its earlier test history in [CLAUDE.md](CLAUDE.md).
+Updated 2026-12-14. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and S3XY Commander. The ESPHome variant uses the native Home Assistant API. The Linux/BlueZ MQTT add-on remains an alternative, with its earlier test history in [CLAUDE.md](CLAUDE.md).
 
 ## Ready for hardware test
+
+Firmware **0.1.11** adds [manual gesture tests](esphome/README.md#gesture-tests-0111). The owner confirms single press works. The firmware revision for that observation is unspecified. ESPHome 2026.11.3 config and source generation passed locally. A host simulation checked all 11 sequences at four requested delays. No vehicle results for the diagnostic controls yet.
 
 Firmware **0.1.10**: owner report on 0.1.9, the device did not power itself off after USB was removed. It is not yet known whether the **USB power** sensor changed. 0.1.10 counts ACIN or VBUS as USB power and logs the raw AXP192 status register on every change, so the next unplug test shows which input the USB-C port feeds.
 
