@@ -4,6 +4,8 @@ Updated 2026-12-14. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 ## Ready for hardware test
 
+Firmware **0.1.13** fixes auto press, which never pressed in 0.1.7–0.1.12. Owner video on 0.1.12 showed **Next press in 0 s** standing still with Auto press on. Code inspection: ESPHome's optimistic template switch runs `turn_on_action` before it publishes the new state, so the `while: switch.is_on` loop ended immediately. The loop now runs until `turn_off_action` stops it.
+
 Firmware **0.1.12** adds display countdowns for the battery power-off and the next auto press on top of Codex's 0.1.11 gesture trials. Validated with `esphome config` only.
 
 Firmware **0.1.11** adds [manual gesture tests](esphome/README.md#gesture-tests-0111). The owner confirms single press works. The firmware revision for that observation is unspecified. ESPHome 2026.11.3 config and source generation passed locally. A host simulation checked all 11 sequences at four requested delays. No vehicle results for the diagnostic controls yet.

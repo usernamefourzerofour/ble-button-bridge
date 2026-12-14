@@ -17,7 +17,7 @@ esphome:
   min_version: 2026.11.0
 
 substitutions:
-  s3xy_firmware_version: "0.1.12"
+  s3xy_firmware_version: "0.1.13"
   s3xy_button_id: SABRINASNS
 
 external_components:
@@ -116,9 +116,11 @@ script:
   - id: auto_press_loop
     mode: restart
     then:
+      # The template switch runs turn_on_action before it publishes "on", so a
+      # switch.is_on check here would end the loop at once. turn_off_action stops it.
       - while:
           condition:
-            switch.is_on: auto_press
+            lambda: return true;
           then:
             - if:
                 condition:
