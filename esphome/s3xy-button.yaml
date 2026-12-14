@@ -17,7 +17,7 @@ esphome:
   min_version: 2026.11.0
 
 substitutions:
-  s3xy_firmware_version: "0.1.6"
+  s3xy_firmware_version: "0.1.7"
   s3xy_button_id: SABRINASNS
 
 external_components:
@@ -105,6 +105,33 @@ binary_sensor:
     device_class: connectivity
 
 script:
+  # Auto press (0.1.7): press once right away, then once per interval while the switch is on.
+  # Keeps running across disconnects; each press script skips itself until the Commander is ready.
+  - id: auto_press_loop
+    mode: restart
+    then:
+      - while:
+          condition:
+            switch.is_on: auto_press
+          then:
+            - if:
+                condition:
+                  lambda: |-
+                    auto i = id(auto_press_gesture).active_index();
+                    return i.has_value() && *i == 1;
+                then:
+                  - script.execute: press_double
+                else:
+                  - if:
+                      condition:
+                        lambda: |-
+                          auto i = id(auto_press_gesture).active_index();
+                          return i.has_value() && *i == 2;
+                      then:
+                        - script.execute: press_long
+                      else:
+                        - script.execute: press_single
+            - delay: !lambda return (uint32_t) (id(auto_press_interval).state * 1000.0f);
   # Single: 01, 00, C1 01, 00
   - id: press_single
     mode: queued
@@ -197,3 +224,45 @@ button:
     icon: mdi:gesture-tap-hold
     on_press:
       - script.execute: press_long
+
+switch:
+  - platform: template
+    id: auto_press
+    name: Auto press
+    icon: mdi:timer-play-outline
+    optimistic: true
+    # Off after every restart, so a power cycle in the car never starts presses on its own.
+    restore_mode: ALWAYS_OFF
+    turn_on_action:
+      - script.execute: auto_press_loop
+    turn_off_action:
+      - script.stop: auto_press_loop
+
+number:
+  - platform: template
+    id: auto_press_interval
+    name: Auto press interval
+    icon: mdi:timer-cog-outline
+    entity_category: config
+    unit_of_measurement: s
+    mode: box
+    min_value: 5
+    max_value: 86400
+    step: 1
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+
+select:
+  - platform: template
+    id: auto_press_gesture
+    name: Auto press gesture
+    icon: mdi:gesture-tap-button
+    entity_category: config
+    options:
+      - Press
+      - Double press
+      - Long press
+    initial_option: Press
+    optimistic: true
+    restore_value: true

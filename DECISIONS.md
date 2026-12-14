@@ -23,3 +23,7 @@ Firmware 0.1.5 tests two down/up pairs followed by `C1 02` through the existing 
 ## 2026-11-25. End the gesture candidates with `00`
 
 Firmware 0.1.6 supersedes the 0.1.5 double-press trial before it reached hardware. The only sequence known to work, HA single press, ends with `00` after the gesture packet `C1 01`. The 0.1.4 standalone `C1 02` failed, and the 0.1.5 candidate also lacked the closing `00`. 0.1.6 appends `00` to the double-press candidate and gives long press the same shape: down, a 1 s hold, `C3 01`, `00`. Both reuse the 0.1.5 per-packet TX logging, now named `send_gesture_packet()`. The reference repository's README says double and long press work, but its sketch sends them as single packets and its issues do not discuss them.
+
+## 2026-12-14. Interval auto-press on the device
+
+The owner asked for the ESPHome device to press the button at a given interval. Firmware 0.1.7 adds an **Auto press** switch, an **Auto press interval** number (seconds) and an **Auto press gesture** select. The loop runs on the device, so it keeps its timing when the HA connection drops. It reuses the existing press scripts and their `ready_for_press()` guard. The switch uses `ALWAYS_OFF`, so a power cycle in the car never starts presses by itself. The interval and gesture survive restarts. The gesture defaults to Press, the only sequence confirmed on hardware.

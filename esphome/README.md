@@ -45,6 +45,10 @@ the LED and the display, so the warnings can be ignored. Keep it on USB power; t
 ## Entities
 - **Press**, **Double press**, **Long press** (buttons)
 - **Commander connected** (binary sensor)
+- **Auto press** (switch): presses once right away, then once per interval while on. Always off after a restart. Presses are skipped while the Commander is not connected and subscribed, and the timer keeps running.
+- **Auto press interval** (number, seconds, 5–86400, default 60) and **Auto press gesture** (select: Press, Double press, Long press). Both are kept across restarts. Use Press until double and long press are confirmed on hardware.
+
+For schedules more complex than a fixed interval, use a Home Assistant automation that presses the **Press** button instead.
 
 ## If you also run the add-on
 Stop the add-on (or remove the button from the Commander first). Both advertise as `ENH_BTN`.
