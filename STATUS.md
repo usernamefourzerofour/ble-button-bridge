@@ -4,6 +4,8 @@ Updated 2026-11-22. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 ## Ready for hardware test
 
+Firmware **0.1.10**: owner report on 0.1.9, the device did not power itself off after USB was removed. It is not yet known whether the **USB power** sensor changed. 0.1.10 counts ACIN or VBUS as USB power and logs the raw AXP192 status register on every change, so the next unplug test shows which input the USB-C port feeds.
+
 Firmware **0.1.9** adds power-off on battery for the M5StickC Plus (USB power sensor, switch and delay). Owner report 2026-12-14: 0.1.9 (commit dcdad82) built with ESPHome 2026.11.3 in Device Builder, flashed over the air, and the display shows v0.1.9. The 0.1.7–0.1.9 features (auto press, screen timeout, power-off on battery) and the 0.1.6 gestures are not yet tested on hardware. Which AXP192 input the USB-C port feeds (ACIN assumed) is unverified on hardware. Firmware **0.1.8** adds a screen idle timeout on the M5StickC Plus (backlight off, side button B wakes it). Validated with `esphome config` only. Firmware **0.1.7** adds an interval auto-press (switch, interval number and gesture select) on top of 0.1.6. Its press sequences are unchanged from 0.1.6. Validated with `esphome config` only. The C++ compile and hardware run are pending.
 
 Firmware **0.1.6** replaces the untested 0.1.5 double-press candidate and adds a long-press candidate. Both end with `00`, like the HA single press that works. The physical button, HA single press and the automatic pairing flow still follow the 0.1.4 behavior. Hardware results below are from 0.1.4. 0.1.5 was not tested on hardware. The 0.1.6 build and vehicle response are pending.
