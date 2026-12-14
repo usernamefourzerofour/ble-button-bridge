@@ -79,5 +79,8 @@ Park the car, disable **Auto press**, and wait for Commander ready. Use distinct
 
 Start with S1–S3. Compare S1, D3 and L3 at the same delay. Try D4 again at 150 ms. Packet delay sets each requested gap (5–2000 ms) except L4. It has no effect on a single notification. The ESPHome scheduler and BLE connection can affect actual timing. Each TX line shows the test ID, bytes, local result and milliseconds since boot. Record which action ran and how many times. ESP_OK only confirms local acceptance. A disconnect or notification unsubscribe cancels pending packets.
 
-## M5StickC Plus countdowns
-The screen shows a countdown on its third line. **Power off in …** (red) runs while the battery power-off delay counts down, and the screen stays on until it ends. **Next press in …** (white) shows the time to the next auto press while **Auto press** is on. Times of a minute or more are shown as m:ss or h:mm:ss.
+## M5StickC Plus display
+
+![Simulated M5StickC Plus screens](display-preview.png)
+
+Simulated at 240 × 135 and enlarged. The bolt indicates charging. USB and BAT identify the power source. CMD, Wi-Fi and HA show Commander readiness, network and API connectivity. Amber CMD indicates linking. The blue ring counts down to the next auto press. Red takes priority during shutdown. Plug USB back in to cancel it. A USB-powered boot now arms shutdown on the first reading.

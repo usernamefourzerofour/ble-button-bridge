@@ -21,7 +21,7 @@ Set **Screen timeout** to 10 s. Expect the backlight off after 10 s while the re
 
 ## 4. Power-off on battery
 
-Done on 0.1.10 (owner report and log, 2026-12-14): unplugging USB started the countdown, the device powered off and started again when USB was plugged back in. The USB-C port shows up as AXP192 status 0x01 when unplugged; the plugged-in value is not logged yet. Remaining: check the red **Power off in** countdown on the 0.1.12 screen.
+Prior test on 0.1.10 (owner report and log, 2026-12-14): unplugging USB started the countdown, the device powered off and started again when USB was plugged back in. The USB-C port shows up as AXP192 status 0x01 when unplugged; the plugged-in value is not logged yet. On 0.1.14 boot with USB attached, wait for USB on screen and unplug once with Power off on battery enabled. Verify the red countdown appears immediately and that reconnecting cancels it. Unplug again and allow shutdown to complete. Confirm a battery-only start stays on. Record ESPHome and firmware versions.
 
 ## 5. Connect the physical button
 

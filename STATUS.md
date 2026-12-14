@@ -4,6 +4,8 @@ Updated 2026-12-14. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 ## Ready for hardware test
 
+Firmware **0.1.14** arms battery shutdown on the first valid USB reading and updates the M5StickC Plus display. The owner saw USB unplugged in HA and reported the power-off countdown after reconnecting and removing USB again (running firmware and ESPHome versions unspecified). ESPHome 2026.11.3 config and full build passed with the example board settings. Generated code enables initial state triggers for USB. Display preview is a host simulation. First unplug and physical display remain to be verified.
+
 Firmware **0.1.13** fixes auto press, which never pressed in 0.1.7–0.1.12. Owner video on 0.1.12 showed **Next press in 0 s** standing still with Auto press on. Code inspection: ESPHome's optimistic template switch runs `turn_on_action` before it publishes the new state, so the `while: switch.is_on` loop ended immediately. The loop now runs until `turn_off_action` stops it.
 
 Firmware **0.1.12** adds display countdowns for the battery power-off and the next auto press on top of Codex's 0.1.11 gesture trials. Validated with `esphome config` only.

@@ -47,3 +47,7 @@ The 0.1.9 commit emptied `esphome/s3xy-button.yaml` by mistake. Local validation
 ## 2026-12-14. Do not read a template switch's own state in its turn_on_action
 
 An optimistic template switch triggers `turn_on_action` before it publishes "on". The 0.1.7 auto-press loop checked `switch.is_on` first and exited at once, so auto press never pressed. The owner found it through the 0.1.12 countdown, which stayed at 0 s. 0.1.13 loops unconditionally and relies on `turn_off_action` to stop the script.
+
+## 2026-12-14. Arm shutdown on the first USB reading
+
+ESPHome 2026.11.3 generated set_trigger_on_initial_state(false) for USB by default. A boot with USB connected could therefore leave usb_power_seen false until a second insertion. Enable the initial callback on this sensor only. The existing guard still protects battery-only starts. Start the timer before waking the screen so its first frame shows the red countdown.
