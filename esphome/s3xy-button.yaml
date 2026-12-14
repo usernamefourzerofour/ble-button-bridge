@@ -16,6 +16,14 @@
 esphome:
   min_version: 2026.11.0
   on_boot:
+    # Device Builder may include a fallback AP in the local device YAML.
+    # Disable its automatic start before Wi-Fi setup without creating an AP.
+    - priority: 300
+      then:
+        - lambda: |-
+            #if defined(USE_WIFI_AP) && !defined(USE_WIFI_AP_PERSISTENT)
+            wifi::global_wifi_component->set_ap_timeout(0);
+            #endif
     - priority: -100
       then:
         # A saved interval overrides initial_value. Apply 30 minutes once on upgrade.
@@ -37,8 +45,15 @@ esphome:
             then:
               - script.execute: auto_press_loop
 
+# Keep BLE and the local timer running away from the home network.
+wifi:
+  reboot_timeout: 0s
+
+api:
+  reboot_timeout: 0s
+
 substitutions:
-  s3xy_firmware_version: "0.1.16"
+  s3xy_firmware_version: "0.1.17"
   s3xy_button_id: SABRINASNS
 
 external_components:

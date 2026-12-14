@@ -1,5 +1,9 @@
 # Open work
 
+## Verify offline use (0.1.17)
+
+With the vehicle parked, USB power stable and a harmless action selected, keep Wi-Fi unavailable for over 30 minutes. Confirm no fallback SSID appears, no extra startup press occurs around 15 minutes, and the scheduled press runs at 1800 seconds with the Commander ready. Repeat with Wi-Fi available but no API clients. Restore connectivity and check HA reconnects without a restart.
+
 ## 1. Verify the double- and long-press BLE sequences
 
 Start with [the 0.1.11 tests](esphome/README.md#gesture-tests-0111). Record firmware and ESPHome versions, packet delays and vehicle actions for S1–S3, then D1–D4 and L1–L4. Compare with the regular HA buttons below.

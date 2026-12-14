@@ -35,6 +35,10 @@ Extras:
 ESPHome warns about GPIO10 (flash) and GPIO5/GPIO15 (strapping pins). On the M5StickC Plus these are
 the LED and the display, so the warnings can be ignored. Keep it on USB power; the 120 mAh battery only lasts a few hours.
 
+## Driving without Wi-Fi
+
+Starting with 0.1.17, losing Wi-Fi or the Home Assistant API does not reboot the device. Bluetooth and Auto press run locally. The package creates no hotspot and disables automatic startup of an ordinary fallback AP in the device YAML. Keep the home network credentials for reconnecting and OTA updates. Avoid local nonzero `reboot_timeout` overrides or an always-on AP. If the saved credentials become invalid, USB may be required to update them.
+
 ## Pairing
 1. Open the device's logs in ESPHome Device Builder.
 2. Sit in the car (awake) and open **Buttons → Add S3XY Button** in the S3XY app. The M5StickC Plus

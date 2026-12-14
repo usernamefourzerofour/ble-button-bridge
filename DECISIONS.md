@@ -59,3 +59,7 @@ ESPHome 2026.11.3 generated set_trigger_on_initial_state(false) for USB by defau
 ## 2026-12-14. Set Auto press to 30 minutes
 
 A saved template number takes priority over initial_value. Apply 1800 seconds once before scheduling and save a migration flag so subsequent edits survive restarts.
+
+## 2026-12-14. Keep the device running offline
+
+Wi-Fi and API client absence are expected in the car. A reboot after 15 minutes could repeat the USB press and reset the 30-minute schedule. Disable both reboot timers. Do not define an AP. If Device Builder adds a standard fallback AP locally, set its automatic timeout to zero before Wi-Fi setup.
