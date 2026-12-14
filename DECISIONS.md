@@ -27,3 +27,7 @@ Firmware 0.1.6 supersedes the 0.1.5 double-press trial before it reached hardwar
 ## 2026-12-14. Interval auto-press on the device
 
 The owner asked for the ESPHome device to press the button at a given interval. Firmware 0.1.7 adds an **Auto press** switch, an **Auto press interval** number (seconds) and an **Auto press gesture** select. The loop runs on the device, so it keeps its timing when the HA connection drops. It reuses the existing press scripts and their `ready_for_press()` guard. The switch uses `ALWAYS_OFF`, so a power cycle in the car never starts presses by itself. The interval and gesture survive restarts. The gesture defaults to Press, the only sequence confirmed on hardware.
+
+## 2026-12-14. Screen idle timeout
+
+The owner asked for the screen to turn off when idle and wake again while the device keeps running. Firmware 0.1.8 switches only the AXP192 LDO2 backlight and skips drawing while it is off. The display controller (LDO3) stays powered, so no re-init is needed. Side button B (G39) is the wake button because it sends nothing to the Commander. The front button also wakes the screen but still sends its press.

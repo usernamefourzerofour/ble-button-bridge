@@ -9,6 +9,8 @@
 #   - the red LED (G10) lights up while the Commander is connected
 #   - the big front button (M5, G37) sends button-down and button-up events
 #   - the screen turns on at power-up and shows Commander and Wi-Fi status
+#   - the screen turns off after "Screen timeout" seconds; the side button (B, G39),
+#     the front button or a Commander connect/disconnect wakes it. Everything else keeps running.
 # Keep it on USB power: the 120 mAh battery only lasts a few hours.
 
 packages:
@@ -17,7 +19,7 @@ packages:
 esphome:
   on_boot:
     # After the I2C bus (1000), before the display (600)
-    priority: 900
+  - priority: 900
     then:
       - lambda: |-
           // AXP192 power chip: LDO2 = backlight, LDO3 = display. Set both to 3.0 V and turn them on.
@@ -35,6 +37,10 @@ esphome:
             const uint8_t adc_on[2] = {adc_reg, static_cast<uint8_t>(adc_enabled | 0xC0)};
             id(bus_i2c)->write(axp, adc_on, 2);
           }
+    # Start the screen timeout once restored values (timeout number) are loaded
+  - priority: -100
+    then:
+      - script.execute: screen_wake
 
 i2c:
   id: bus_i2c
@@ -55,6 +61,7 @@ font:
 
 display:
   - platform: mipi_spi
+    id: m5_display
     model: ST7789V
     dimensions:
       width: 135
@@ -68,6 +75,7 @@ display:
     rotation: 90
     update_interval: 1s
     lambda: |-
+      if (!id(screen).state) return;  // backlight off: skip drawing and the I2C reads
       const auto white = Color(255, 255, 255);
       const auto green = Color(0, 200, 80);
       const auto orange = Color(255, 150, 0);
@@ -124,8 +132,10 @@ binary_sensor:
   - id: !extend commander_connected
     on_press:
       - output.turn_on: red_led
+      - script.execute: screen_wake
     on_release:
       - output.turn_off: red_led
+      - script.execute: screen_wake
   - platform: gpio
     id: front_button
     name: Front button
@@ -136,5 +146,91 @@ binary_sensor:
       - delayed_on_off: 20ms
     on_press:
       - lambda: id(s3xy_link)->set_front_button(true);
+      - script.execute: screen_wake
     on_release:
       - lambda: id(s3xy_link)->set_front_button(false);
+  # Side button B: only wakes the screen, sends nothing to the Commander
+  - platform: gpio
+    id: side_button
+    pin:
+      number: GPIO39
+      inverted: true
+    filters:
+      - delayed_on_off: 20ms
+    on_press:
+      - script.execute: screen_wake
+
+script:
+  # Backlight = AXP192 LDO2 (bit 2 of register 0x12). Only the backlight is switched;
+  # the display controller, BLE, Wi-Fi and auto press keep running.
+  - id: screen_backlight
+    mode: queued
+    parameters:
+      on: bool
+    then:
+      - lambda: |-
+          uint8_t reg = 0x12, outputs = 0;
+          if (id(bus_i2c)->write_readv(0x34, &reg, 1, &outputs, 1) != i2c::ERROR_OK) return;
+          outputs = on ? (outputs | 0x04) : (outputs & ~0x04);
+          const uint8_t data[2] = {reg, outputs};
+          id(bus_i2c)->write(0x34, data, 2);
+  # Turn the screen on and (re)start the idle timer. Timeout 0 keeps it on.
+  - id: screen_wake
+    mode: restart
+    then:
+      - script.execute:
+          id: screen_backlight
+          on: true
+      - switch.template.publish:
+          id: screen
+          state: true
+      - component.update: m5_display
+      - if:
+          condition:
+            lambda: return id(screen_timeout).state > 0;
+          then:
+            - delay: !lambda return (uint32_t) (id(screen_timeout).state * 1000.0f);
+            - script.execute: screen_sleep
+  - id: screen_sleep
+    mode: queued
+    then:
+      - script.stop: screen_wake
+      - script.execute:
+          id: screen_backlight
+          on: false
+      - switch.template.publish:
+          id: screen
+          state: false
+
+switch:
+  - platform: template
+    id: screen
+    name: Screen
+    icon: mdi:monitor
+    entity_category: config
+    lambda: return {};
+    turn_on_action:
+      - script.execute: screen_wake
+    turn_off_action:
+      - script.execute: screen_sleep
+
+number:
+  - platform: template
+    id: screen_timeout
+    name: Screen timeout
+    icon: mdi:monitor-off
+    entity_category: config
+    unit_of_measurement: s
+    mode: box
+    min_value: 0
+    max_value: 3600
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
+    on_value:
+      - if:
+          condition:
+            switch.is_on: screen
+          then:
+            - script.execute: screen_wake

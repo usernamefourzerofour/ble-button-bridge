@@ -52,3 +52,6 @@ For schedules more complex than a fixed interval, use a Home Assistant automatio
 
 ## If you also run the add-on
 Stop the add-on (or remove the button from the Commander first). Both advertise as `ENH_BTN`.
+
+## M5StickC Plus screen
+The screen turns off after **Screen timeout** seconds (number, default 30, 0 = always on). Only the backlight turns off; BLE, Wi-Fi, HA and auto press keep running. The side button (B, G39) wakes it without sending anything to the Commander. The front button and a Commander connect or disconnect also wake it, and the front button still sends its press. The **Screen** switch shows the state and can turn it on or off from HA.

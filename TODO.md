@@ -13,10 +13,14 @@ The 0.1.4 baseline sent `C1 02` and `C3 01` alone, as in the reference sketch, a
 
 Set **Auto press interval** to a short value such as 10 s, keep **Auto press gesture** on Press, and turn on **Auto press**. Expect `Sending single press` right away and then once per interval, with one action per press in the car. Turn it off and confirm the presses stop. Restart the device and confirm the switch comes back off.
 
-## 3. Connect the physical button
+## 3. Check the screen timeout (0.1.8)
+
+Set **Screen timeout** to 10 s. Expect the backlight off after 10 s while the red LED, HA entities and auto press keep working. Side button B should wake it without a Commander action. Check that the drawn content is current within about 1 s of waking.
+
+## 4. Connect the physical button
 
 Once the BLE sequence for each gesture works, connect the physical button to the validated implementation. Retest single, double and long presses and confirm one action per gesture.
 
-## 4. Revisit hold-to-pair separately
+## 5. Revisit hold-to-pair separately
 
 Deferred. Keep automatic advertising as the baseline until gesture tests are complete. Reintroduce a pairing gesture only as a separate change with hardware checks for initial pairing, reconnect and remove/re-add.
