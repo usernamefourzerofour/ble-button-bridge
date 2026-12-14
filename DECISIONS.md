@@ -35,3 +35,7 @@ The owner asked for the screen to turn off when idle and wake again while the de
 ## 2026-12-14. Power off when USB power is gone
 
 The owner asked for the device to turn off when it is not on fixed power. Firmware 0.1.9 polls AXP192 register 0x00 every second and publishes bit 7 (ACIN, assumed to be the USB-C input) as **USB power**. After USB has been gone for a configurable delay, it sets register 0x32 bit 7 to shut down. The AXP192 powers on again when input power returns. The power-off only arms after USB power has been seen since boot, so a wrong reading cannot cause a shutdown loop and a deliberate battery start stays on.
+
+## 2026-12-14. Validate the pushed package, not only local copies
+
+The 0.1.9 commit emptied `esphome/s3xy-button.yaml` by mistake. Local validation used a separate copy, so it passed while the owner's build failed with "Source for extension of ID 'commander_connected' was not found". After pushing, run `esphome config` against the git package form (`url`, `ref: main`, `files`, `refresh: always`) as well.
