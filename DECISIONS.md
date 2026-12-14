@@ -31,3 +31,7 @@ The owner asked for the ESPHome device to press the button at a given interval. 
 ## 2026-12-14. Screen idle timeout
 
 The owner asked for the screen to turn off when idle and wake again while the device keeps running. Firmware 0.1.8 switches only the AXP192 LDO2 backlight and skips drawing while it is off. The display controller (LDO3) stays powered, so no re-init is needed. Side button B (G39) is the wake button because it sends nothing to the Commander. The front button also wakes the screen but still sends its press.
+
+## 2026-12-14. Power off when USB power is gone
+
+The owner asked for the device to turn off when it is not on fixed power. Firmware 0.1.9 polls AXP192 register 0x00 every second and publishes bit 7 (ACIN, assumed to be the USB-C input) as **USB power**. After USB has been gone for a configurable delay, it sets register 0x32 bit 7 to shut down. The AXP192 powers on again when input power returns. The power-off only arms after USB power has been seen since boot, so a wrong reading cannot cause a shutdown loop and a deliberate battery start stays on.

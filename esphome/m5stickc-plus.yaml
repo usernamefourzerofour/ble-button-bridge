@@ -11,7 +11,28 @@
 #   - the screen turns on at power-up and shows Commander and Wi-Fi status
 #   - the screen turns off after "Screen timeout" seconds; the side button (B, G39),
 #     the front button or a Commander connect/disconnect wakes it. Everything else keeps running.
+#   - powers itself off when USB power has been gone for "Battery shutdown delay" seconds.
+#     Plugging USB back in turns it on again (AXP192 power-on on input insertion).
 # Keep it on USB power: the 120 mAh battery only lasts a few hours.
+
+globals:
+  # Set once USB power has been seen since boot. Auto power-off only acts after that,
+  # so a wrong power reading can never switch the device off in a loop.
+  - id: usb_power_seen
+    type: bool
+    initial_value: "false"
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          // AXP192 register 0x00 bit 7 = ACIN present (the USB-C input on the StickC Plus).
+          const uint8_t reg = 0x00;
+          uint8_t status = 0;
+          if (id(bus_i2c)->write_readv(0x34, &reg, 1, &status, 1) != i2c::ERROR_OK) return;
+          const bool usb = (status & 0x80) != 0;
+          if (!id(external_power).has_state() || id(external_power).state != usb)
+            id(external_power).publish_state(usb);
 
 packages:
   s3xy: !include s3xy-button.yaml
@@ -149,6 +170,22 @@ binary_sensor:
       - script.execute: screen_wake
     on_release:
       - lambda: id(s3xy_link)->set_front_button(false);
+  - platform: template
+    id: external_power
+    name: USB power
+    device_class: plug
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(usb_power_seen) = true;
+      - script.stop: battery_shutdown
+      - script.execute: screen_wake
+    on_release:
+      - script.execute: screen_wake
+      - if:
+          condition:
+            lambda: return id(power_off_on_battery).state && id(usb_power_seen);
+          then:
+            - script.execute: battery_shutdown
   # Side button B: only wakes the screen, sends nothing to the Commander
   - platform: gpio
     id: side_button
@@ -202,7 +239,43 @@ script:
           id: screen
           state: false
 
+  # Power off after the delay unless USB power comes back first
+  - id: battery_shutdown
+    mode: restart
+    then:
+      - logger.log:
+          level: WARN
+          tag: s3xy
+          format: "USB power lost, powering off in %.0f s unless it returns"
+          args: [id(battery_shutdown_delay).state]
+      - delay: !lambda return (uint32_t) (id(battery_shutdown_delay).state * 1000.0f);
+      - if:
+          condition:
+            lambda: return !id(external_power).state && id(power_off_on_battery).state;
+          then:
+            - logger.log:
+                level: WARN
+                tag: s3xy
+                format: "Powering off (no USB power)"
+            - delay: 200ms  # let the log line go out
+            - lambda: |-
+                // AXP192 register 0x32 bit 7: shut down all power outputs
+                const uint8_t reg = 0x32;
+                uint8_t value = 0;
+                id(bus_i2c)->write_readv(0x34, &reg, 1, &value, 1);
+                const uint8_t data[2] = {reg, (uint8_t) (value | 0x80)};
+                id(bus_i2c)->write(0x34, data, 2);
+
 switch:
+  - platform: template
+    id: power_off_on_battery
+    name: Power off on battery
+    icon: mdi:battery-off-outline
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    turn_off_action:
+      - script.stop: battery_shutdown
   - platform: template
     id: screen
     name: Screen
@@ -215,6 +288,19 @@ switch:
       - script.execute: screen_sleep
 
 number:
+  - platform: template
+    id: battery_shutdown_delay
+    name: Battery shutdown delay
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: s
+    mode: box
+    min_value: 5
+    max_value: 3600
+    step: 5
+    initial_value: 30
+    optimistic: true
+    restore_value: true
   - platform: template
     id: screen_timeout
     name: Screen timeout

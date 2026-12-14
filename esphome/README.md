@@ -55,3 +55,6 @@ Stop the add-on (or remove the button from the Commander first). Both advertise 
 
 ## M5StickC Plus screen
 The screen turns off after **Screen timeout** seconds (number, default 30, 0 = always on). Only the backlight turns off; BLE, Wi-Fi, HA and auto press keep running. The side button (B, G39) wakes it without sending anything to the Commander. The front button and a Commander connect or disconnect also wake it, and the front button still sends its press. The **Screen** switch shows the state and can turn it on or off from HA.
+
+## M5StickC Plus power-off on battery
+**Power off on battery** (switch, on by default) turns the device off when USB power has been gone for **Battery shutdown delay** seconds (default 30). If USB returns within the delay, nothing happens. Plugging USB back in turns it on again. The feature only acts after the **USB power** sensor has been on at least once since boot, so a device started on battery with the power button stays on until USB is connected and removed. The **USB power** sensor reads AXP192 register 0x00 bit 7 (ACIN). Check that it follows the cable before relying on the feature.
