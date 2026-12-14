@@ -19,9 +19,9 @@ Set **Auto press interval** to a short value such as 10 s, keep **Auto press ges
 
 Set **Screen timeout** to 10 s. Expect the backlight off after 10 s while the red LED, HA entities and auto press keep working. Side button B should wake it without a Commander action. Check that the drawn content is current within about 1 s of waking.
 
-## 4. Check power-off on battery (0.1.9)
+## 4. Power-off on battery
 
-Confirm that **USB power** turns off within about 1 s when the cable is removed and on when it is plugged in. If it stays off with USB connected, the port feeds VBUS rather than ACIN (register 0x00 bit 5). Then set **Battery shutdown delay** to 10 s, unplug, and expect the warning log and power-off after 10 s. Plug in again and expect the device to start. Unplug and replug within the delay and expect it to stay on.
+Done on 0.1.10 (owner report and log, 2026-12-14): unplugging USB started the countdown, the device powered off and started again when USB was plugged back in. The USB-C port shows up as AXP192 status 0x01 when unplugged; the plugged-in value is not logged yet. Remaining: check the red **Power off in** countdown on the 0.1.12 screen.
 
 ## 5. Connect the physical button
 
