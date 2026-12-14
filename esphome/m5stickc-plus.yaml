@@ -121,7 +121,7 @@ display:
       const bool wifi_ok = wifi::global_wifi_component->is_connected();
       const bool ha_ok = api::global_api_server && api::global_api_server->is_connected();
       const bool shutdown = id(battery_shutdown).is_running();
-      const bool timer = shutdown || id(auto_press).state;
+      const bool timer = shutdown || (id(auto_press).state && !id(usb_press_pending));
       const Color bg(4, 9, 17), track(32, 49, 66), muted(151, 174, 197), white(239, 248, 255);
       const Color mint(31, 246, 185), amber(255, 171, 43), red(255, 69, 73), cyan(49, 201, 255);
       const Color link = ready ? mint : amber;
@@ -259,8 +259,15 @@ binary_sensor:
     on_press:
       - lambda: id(usb_power_seen) = true;
       - script.stop: battery_shutdown
+      - if:
+          condition:
+            switch.is_on: press_on_usb_power
+          then:
+            - script.execute: usb_start_press
       - script.execute: screen_wake
     on_release:
+      - script.stop: usb_start_press
+      - lambda: id(usb_press_pending) = false;
       - if:
           condition:
             lambda: return id(power_off_on_battery).state && id(usb_power_seen);
@@ -279,6 +286,26 @@ binary_sensor:
       - script.execute: screen_wake
 
 script:
+  # Only an actual USB rising edge (or first reading at boot) arms this script.
+  # Do not fire again on a Bluetooth reconnect during the same power session.
+  - id: usb_start_press
+    mode: restart
+    then:
+      - lambda: id(usb_press_pending) = true;
+      - wait_until:
+          condition:
+            lambda: |-
+              return id(s3xy_link)->idle_for_press() && !id(press_single).is_running()
+                  && !id(press_double).is_running() && !id(press_long).is_running();
+      - lambda: id(usb_press_pending) = false;
+      - logger.log: "USB power: Commander ready, sending one single press"
+      - script.execute: press_single
+      - if:
+          condition:
+            switch.is_on: auto_press
+          then:
+            # Restart the interval from this single press, regardless of the auto gesture.
+            - script.execute: auto_press_loop
   # Backlight = AXP192 LDO2 (bit 2 of register 0x12). Only the backlight is switched;
   # the display controller, BLE, Wi-Fi and auto press keep running.
   - id: screen_backlight
@@ -345,6 +372,7 @@ script:
                 format: "Powering off (no USB power)"
             - delay: 200ms  # let the log line go out
             - lambda: |-
+                global_preferences->sync();  // Save recent settings before cutting power.
                 // AXP192 register 0x32 bit 7: shut down all power outputs
                 const uint8_t reg = 0x32;
                 uint8_t value = 0;
@@ -353,6 +381,18 @@ script:
                 id(bus_i2c)->write(0x34, data, 2);
 
 switch:
+  - platform: template
+    id: press_on_usb_power
+    name: Press on USB power
+    icon: mdi:power-plug
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - lambda: global_preferences->sync();
+    turn_off_action:
+      - script.stop: usb_start_press
+      - lambda: id(usb_press_pending) = false;
   - platform: template
     id: power_off_on_battery
     name: Power off on battery

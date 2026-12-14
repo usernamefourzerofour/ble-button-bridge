@@ -11,9 +11,9 @@ Regular HA candidates implemented in firmware 0.1.6. Build and hardware result p
 
 The 0.1.4 baseline sent `C1 02` and `C3 01` alone, as in the reference sketch, and the double-press action did not run. 0.1.6 copies the structure of the working single press (`01 → 00 → C1 01 → 00`), including the closing `00`. A local successful return shows acceptance for transmission. The action in the vehicle is the acceptance check. If a candidate fails, compare with a known-good physical S3XY Button or equivalent verified reference trace before settling on a packet sequence.
 
-## 2. Check interval auto-press (0.1.7)
+## 2. Verify saved Auto press and USB insertion (0.1.15)
 
-Set **Auto press interval** to a short value such as 10 s, keep **Auto press gesture** on Press, and turn on **Auto press**. Expect `Sending single press` right away and then once per interval, with one action per press in the car. Turn it off and confirm the presses stop. Restart the device and confirm the switch comes back off.
+Use a parked vehicle and a harmless action. Set a 10 s interval. Test all four combinations of Auto press and Press on USB power across full power loss. Check the saved switches. With USB press enabled, let the Commander subscribe after 25 s. Expect one single press, then a full 10 s before the selected gesture if Auto press is on. Reconnect BLE alone and verify no extra single. Unplug before subscription or turn the USB option off while waiting and check cancellation. With USB press disabled and Auto press restored on, check only the regular interval. Also check a battery-only start and USB reinsertion before shutdown.
 
 ## 3. Check the screen timeout (0.1.8)
 

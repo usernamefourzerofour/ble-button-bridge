@@ -45,7 +45,8 @@ the LED and the display, so the warnings can be ignored. Keep it on USB power; t
 ## Entities
 - **Press**, **Double press**, **Long press** (buttons)
 - **Commander connected** (binary sensor)
-- **Auto press** (switch): presses once right away, then once per interval while on. Always off after a restart. Presses are skipped while the Commander is not connected and subscribed, and the timer keeps running.
+- **Auto press** remembers its state across power cycles (initially off). Manual enable presses immediately. After a restart the first regular press waits one interval. Offline intervals are skipped.
+- **Press on USB power** (M5StickC Plus, Configuration, initially on) sends one **single** press when USB is connected and the Commander is subscribed. This includes a restart or OTA update with USB attached. A BLE reconnect alone does not trigger it. Unplug or disable the option to cancel a pending press. When both switches are on, the next automatic gesture follows one full interval after this single press. Both switches are saved locally.
 - **Auto press interval** (number, seconds, 5–86400, default 60) and **Auto press gesture** (select: Press, Double press, Long press). Both are kept across restarts. Use Press until double and long press are confirmed on hardware.
 
 For schedules more complex than a fixed interval, use a Home Assistant automation that presses the **Press** button instead.

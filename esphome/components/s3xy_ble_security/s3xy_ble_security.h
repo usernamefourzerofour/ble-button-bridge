@@ -119,6 +119,7 @@ class S3XYBLESecurity : public Component {
     }
   }
 
+  bool idle_for_press() const { return this->subscribed_ && !this->test_ && !this->front_button_down_; }
   bool subscribed() const { return this->subscribed_; }
 
   void set_front_button(bool down) {
