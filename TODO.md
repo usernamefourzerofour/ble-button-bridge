@@ -4,9 +4,9 @@
 
 With USB attached, Auto press off and a harmless action selected, leave the device stationary. Check the HA countdown, then move it just before ten minutes and verify the timer resets. After ten uninterrupted minutes verify the screen, BLE and Wi-Fi turn off. Test motion and side button B separately. Check that neither produces a USB startup press. Check removal of USB during sleep, the existing shutdown delay and subsequent USB insertion. Check a normal drive for false sleep and a parked car for false wakeups. Record hardware and ESPHome versions.
 
-## Verify the USB press on 0.1.18
+## Verify USB startup on 0.1.20
 
-Park the car and assign a harmless visible action to single press. With Press on USB power enabled and Auto press off, boot on USB. Expect TX WAIT, then TX 4/4 after three seconds of stable subscription, and exactly one vehicle action. Check USB press status in HA and compare with manual Press. Reconnect BLE alone and confirm no replay. Test again with Auto press enabled. Record both firmware versions and the observed action.
+Park with Auto press off, USB startup on and a harmless action assigned. Cold boot with USB attached. Record firmware version, USB press status and actual action. Compare with manual Press. If TX DONE appears without an action, test 20 s instead of 10 s. Test disconnect during the wait, cancellation on unplug, and wake without USB insertion.
 
 ## Verify offline use (0.1.17)
 

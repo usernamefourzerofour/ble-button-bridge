@@ -58,15 +58,11 @@ For schedules more complex than a fixed interval, use a Home Assistant automatio
 ## If you also run the add-on
 Stop the add-on (or remove the button from the Commander first). Both advertise as `ENH_BTN`.
 
-## USB startup press diagnostics (0.1.18)
+## USB startup press diagnostics
 
-With **Press on USB power** enabled, the device waits for three seconds of stable subscription. A Commander initialization reply restarts this delay. A battery-only start does not trigger a press.
+**USB press delay** is saved locally, defaults to 10 seconds and accepts 1–90 seconds. The delay starts again on a new subscription or initialization reply. The bridge waits for a free sender and runs the same **Press** script as the manual button once.
 
-- **TX WAIT** means the startup press is pending.
-- **TX 4/4** means the local BLE stack accepted all four packets for one single press. Check the vehicle action separately.
-- **TX FAIL** means the send failed or was interrupted. There is no automatic replay.
-
-The result replaces the firmware version for six seconds on the active screen. **USB press status** in Home Assistant shows the result after that while USB stays connected.
+Watch the bottom right corner or **USB press status** in HA. TX WAIT means waiting for a subscription. TX 10s counts down. TX BUSY means another action is active. TX DONE means the script completed, without confirmation from the car. TX FAIL means interruption. TX OFF indicates a disabled switch. NO USB indicates battery power. RESUME indicates a wake without new USB power.
 
 ## Sleep when stationary (M5StickC Plus)
 

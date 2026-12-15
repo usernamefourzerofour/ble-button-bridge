@@ -32,6 +32,9 @@ globals:
   - id: imu_ok
     type: bool
     initial_value: "false"
+  - id: usb_resume_skipped
+    type: bool
+    initial_value: "false"
   - id: skip_usb_edge
     type: bool
     initial_value: "false"
@@ -75,9 +78,15 @@ interval:
             last_status = status;
           }
           const bool usb = (status & 0xA0) != 0;
-          if (!id(external_power).has_state() || id(external_power).state != usb)
-            id(external_power).publish_state(usb);
+          if (id(external_power).has_state() && id(external_power).state == usb) return;
+          // Handle the first valid reading directly, independent of HA and initial event callbacks.
+          id(usb_resume_skipped) = usb && id(skip_usb_edge);
           id(skip_usb_edge) = false;
+          id(external_power).publish_state(usb);
+          ESP_LOGI("s3xy", "USB edge: powered=%d enabled=%d resume_skip=%d", usb,
+                   id(press_on_usb_power).state, id(usb_resume_skipped));
+          if (usb && id(press_on_usb_power).state && !id(usb_resume_skipped))
+            id(usb_start_press).execute();
 
 packages:
   s3xy: !include s3xy-button.yaml
@@ -267,14 +276,22 @@ display:
       indicator(121, "HA", ha_ok ? mint : red);
       // Show the local TX result even if the car is out of Wi-Fi range.
       const bool recent = id(usb_attempt_ms) && uint32_t(millis() - id(usb_attempt_ms)) < 6000U;
-      if (id(usb_press_pending) && (!id(motion_monitor).valid() ||
-          id(motion_monitor).seconds_left(millis()) > 570)) {
-        it.print(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, "TX WAIT");
+      if (id(usb_press_pending)) {
+        const unsigned wait = id(s3xy_link)->usb_wait_seconds(unsigned(id(usb_press_delay).state));
+        if (ready && wait)
+          it.printf(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, "TX %us", wait);
+        else
+          it.print(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, ready ? "TX BUSY" : "TX WAIT");
       } else if (recent && id(external_power).state) {
         const bool ok = id(s3xy_link)->usb_sent();
         const bool busy = id(s3xy_link)->usb_sending();
         it.print(230, 120, id(font_small), busy ? amber : ok ? mint : red, TextAlign::CENTER_RIGHT,
-                 busy ? "TX ..." : ok ? "TX 4/4" : "TX FAIL");
+                 busy ? "TX ..." : ok ? "TX DONE" : "TX FAIL");
+      } else if (millis() < 15000 && !shutdown && (!id(press_on_usb_power).state ||
+                 !id(external_power).has_state() || !id(external_power).state || id(usb_resume_skipped))) {
+        it.print(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT,
+                 !id(press_on_usb_power).state ? "TX OFF" : !id(external_power).has_state() ? "USB ?" :
+                 !id(external_power).state ? "NO USB" : "RESUME");
       } else if (id(sleep_when_still).state && id(motion_monitor).valid() &&
                  id(motion_monitor).seconds_left(millis()) < 595 && !shutdown) {
         const unsigned left_idle = id(motion_monitor).seconds_left(millis());
@@ -322,11 +339,6 @@ binary_sensor:
     on_press:
       - lambda: id(usb_power_seen) = true;
       - script.stop: battery_shutdown
-      - if:
-          condition:
-            lambda: return id(press_on_usb_power).state && !id(skip_usb_edge);
-          then:
-            - script.execute: usb_start_press
       - script.execute: screen_wake
     on_release:
       - script.stop: usb_start_press
@@ -359,6 +371,7 @@ text_sensor:
       const char *status = !id(press_on_usb_power).state ? "Disabled"
           : !id(external_power).has_state() ? "Checking power"
           : !id(external_power).state ? "No USB"
+          : id(usb_resume_skipped) ? "Wake without new USB power"
           : !id(usb_press_pending) ? id(s3xy_link)->usb_result()
           : id(s3xy_link)->subscribed() ? "Waiting for stable BLE" : "Waiting for Commander";
       if (id(usb_press_status).state == status) return {};
@@ -410,17 +423,22 @@ script:
     mode: restart
     then:
       - logger.log: "USB startup press armed, waiting for stable Commander connection"
-      - lambda: id(usb_press_pending) = true;
+      - lambda: |-
+          id(usb_press_pending) = true;
+          id(s3xy_link)->arm_usb_press();
       - wait_until:
           condition:
             lambda: |-
-              return id(s3xy_link)->usb_ready() && !id(press_single).is_running()
+              return id(external_power).state && id(press_on_usb_power).state &&
+                  id(s3xy_link)->usb_ready(unsigned(id(usb_press_delay).state)) && !id(press_single).is_running()
                   && !id(press_double).is_running() && !id(press_long).is_running();
       - lambda: id(usb_press_pending) = false;
       # Never replay a partial send. The Commander may already have acted.
       - lambda: |-
           id(usb_attempt_ms) = millis();
-          id(s3xy_link)->send_usb_press();
+          id(s3xy_link)->begin_usb_press();
+      - script.execute: press_single
+      - script.execute: screen_wake
       - if:
           condition:
             switch.is_on: auto_press
@@ -546,6 +564,18 @@ switch:
       - script.execute: screen_sleep
 
 number:
+  - platform: template
+    name: USB press delay
+    id: usb_press_delay
+    entity_category: config
+    unit_of_measurement: s
+    mode: box
+    min_value: 1
+    max_value: 90
+    step: 1
+    initial_value: 10
+    restore_value: true
+    optimistic: true
   - platform: template
     id: battery_shutdown_delay
     name: Battery shutdown delay

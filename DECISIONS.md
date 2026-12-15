@@ -73,3 +73,7 @@ The previous USB press could run immediately after the subscription write, befor
 M5StickC Plus uses MPU6886 acceleration changes, independent of vehicle data. Quiet constant-velocity travel and stationary vibration can mislead this estimate. Use deep sleep for inactivity even with USB attached. Use GPIO35 (shared active-low open-drain MPU and AXP IRQ) plus GPIO39 (side button B). Suppress the synthetic USB rising edge on deep sleep resume unless the PMU recorded an insertion. Motion wake is a design default, not a confirmed hardware result. The ordinary unplug shutdown timer has priority.
 
 References: [board schematic](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/669/k016-p-StickC-Plus-sche.pdf), [MPU6886 section 5.1](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/MPU-6886-000193%2Bv1.1_GHIC_en.pdf), [AXP192 IRQ registers](https://dl.linux-sunxi.org/AXP/AXP192%20Datasheet%20v1.13.pdf).
+
+## 2026-12-15. Share the manual single press path at startup
+
+The owner reported another missed press with no status visible. Arm from the first valid USB reading and subsequent insertions. Wait from the latest of arming, subscription and initialization reply. Use the same Press script as Home Assistant. TX DONE only indicates script completion. There is no vehicle acknowledgement or automatic retry.
