@@ -25,4 +25,8 @@ wifi:
   password: !secret wifi_password
 
 packages:
-  bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/m5stickc-plus.yaml@main
+  bridge:
+    url: https://github.com/usernamefourzerofour/s3xy-ha-bridge
+    ref: main
+    files: [esphome/m5stickc-plus.yaml]
+    refresh: always

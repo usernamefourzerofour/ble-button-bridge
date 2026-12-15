@@ -29,7 +29,21 @@ The M5StickC Plus package path is unchanged. For the generic package use `esphom
 4. Home Assistant discovers the device. Add it under *Settings → Devices & services*.
 
 ## M5StickC Plus
-Use `m5stickc-plus.yaml` in the package URL. See [the complete example](example-m5stickc-plus.yaml).
+For an existing device, replace only the bridge entry in `packages`. Keep your current ESPHome name, API, OTA, Wi-Fi and any other packages. If you customized the button ID, use `bridge_button_id` for the same value.
+
+```yaml
+packages:
+  bridge:
+    url: https://github.com/usernamefourzerofour/s3xy-ha-bridge
+    ref: main
+    files: [esphome/m5stickc-plus.yaml]
+    refresh: always
+```
+
+The short GitHub package syntax can reuse a cached copy for a day. `refresh: always` checks for updates at build time. Install the new build on the device. Restarting alone keeps the installed firmware. See [the complete example](example-m5stickc-plus.yaml).
+
+With 0.1.21 look for LINK in the header and the USB press delay setting in Home Assistant. The large NEXT PRESS IN timer belongs to Auto press. The USB countdown appears at bottom right. Version 0.1.17 had no TX indicator.
+
 Extras:
 - The red LED lights up while the Commander is connected.
 - When the Commander is ready, the front M5 button sends button-down (`01`) and button-up (`00`) as they happen, so the Commander sees the actual timing. The Home Assistant buttons still send their individual single, double and long press commands.

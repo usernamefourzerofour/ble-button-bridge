@@ -6,7 +6,7 @@ Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 Firmware **0.1.21** carries forward the 0.1.20 USB startup changes and uses LINK on the display. The firmware keeps the BLE identity, UUIDs and button settings. The Linux add-on uses new MQTT identifiers.
 
-Firmware **0.1.20** addresses another missed USB startup press. The owner saw no TX message. The installed version and cause are unknown. The first valid powered sample arms the regular Press script directly. ESPHome 2026.11.3 compiled the package. Host checks covered delayed connection, late initialization, interruption, clock rollover and the shared script path. Vehicle response remains unverified.
+Firmware **0.1.20** addresses another missed USB startup press. The owner saw no TX message. The owner later confirmed 0.1.17 on the device after a USB power cycle. That version had no TX indicator. The original cause is unknown. The first valid powered sample arms the regular Press script directly. ESPHome 2026.11.3 compiled the package. Host checks covered delayed connection, late initialization, interruption, clock rollover and the shared script path. Vehicle response remains unverified.
 
 Firmware **0.1.19** adds M5StickC Plus stillness sleep. ESPHome 2026.11.3 compiled the example. The host test covers synthetic acceleration, sensor errors, missed samples and clock wrap. The threshold, physical wake sources, power consumption, USB transitions and BLE reconnect after sleep need testing on the device.
 
