@@ -89,3 +89,7 @@ In 0.1.23 the USB gesture uses the same method as GPIO37, with a scheduled relea
 ## 2026-12-15. Configurable stillness delay
 
 Use whole minutes in Home Assistant and seconds for the existing remaining-time sensor. Restart the countdown on a changed value to avoid an immediate disconnect when a shorter delay is selected. Keep the existing enable switch, thresholds and USB shutdown delay independent.
+
+## 2026-12-15. Check stillness before switching to wake mode
+
+Avoid comparing a wake-mode sample with a baseline obtained using a different filter and sample rate. After settling, clear the interrupt latch and check for a new wake event over 120 ms. Preserve USB and button checks. The old log confirmed cancellation but could not identify the failing condition.

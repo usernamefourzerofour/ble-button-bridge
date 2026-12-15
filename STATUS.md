@@ -2,6 +2,12 @@
 
 Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## Sleep transition under test
+
+The owner's 2026-12-15 log from ESPHome 2026.11.3 shows preparation followed by cancellation 231 ms later and a fresh 600-second countdown. This was the earlier build without the configurable delay. The exact failed check is unknown.
+
+Firmware **0.1.25** performs the last baseline comparison before switching accelerometer modes, then checks for a fresh motion interrupt and logs cancellation reasons. ESPHome 2026.11.3 compiled the package. Host checks covered the final gate, motion countdown and USB tap. Actual sleep and wake still need hardware verification.
+
 ## Adjustable stillness delay
 
 Firmware **0.1.24** exposes **Stillness sleep delay** in minutes with a default of 10. ESPHome 2026.11.3 validated the example and generated C++ code. Host tests passed for 1, 10 and 120 minutes, motion resets, clock wrap and the existing USB tap. Verify persistence on hardware.

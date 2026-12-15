@@ -395,30 +395,76 @@ script:
       - logger.log:
           format: "Stationary for %u minutes, preparing deep sleep"
           args: [id(motion_monitor).timeout_seconds() / 60U]
+      # Compare against the baseline only while the normal sampling mode is active.
+      - delay: 250ms
       - if:
           condition:
-            lambda: return id(motion_monitor).prepare(id(bus_i2c));
+            lambda: |-
+              if (!id(sleep_when_still).state || !id(motion_monitor).valid()) {
+                ESP_LOGW("bridge", "Sleep cancelled: timer or switch changed");
+                return false;
+              }
+              if (!id(motion_monitor).poll(id(bus_i2c), millis())) {
+                ESP_LOGW("bridge", "Sleep cancelled: %s", id(motion_monitor).valid() ?
+                         "motion or sample gap" : "invalid accelerometer reading");
+                return false;
+              }
+              if (!id(motion_monitor).prepare(id(bus_i2c))) {
+                ESP_LOGW("bridge", "Sleep cancelled: wake configuration failed");
+                return false;
+              }
+              return true;
           then:
+            # Let the wake detector settle and clear any transition interrupt.
             - delay: 250ms
             - if:
                 condition:
-                  lambda: |-
-                    uint8_t reg = 0, power = 0;
-                    return id(sleep_when_still).state && !id(battery_shutdown).is_running() &&
-                        id(bus_i2c)->write_readv(0x34, &reg, 1, &power, 1) == i2c::ERROR_OK &&
-                        bool(power & 0xA0) == id(external_power).state &&
-                        id(motion_monitor).poll(id(bus_i2c), millis()) &&
-                        id(motion_monitor).clear_motion_irq(id(bus_i2c));
+                  lambda: return id(motion_monitor).clear_motion_irq(id(bus_i2c));
                 then:
-                  - script.stop: auto_press_loop
-                  - script.stop: usb_start_press
-                  - output.turn_off: red_led
-                  - script.execute: screen_sleep
-                  - deep_sleep.enter: parked_sleep
-      # Reaching here means wake setup failed or the power state changed.
+                  - delay: 120ms
+                  - if:
+                      condition:
+                        lambda: |-
+                          auto cancel = [](const char *why) {
+                            ESP_LOGW("bridge", "Sleep cancelled: %s", why);
+                            return false;
+                          };
+                          if (!id(sleep_when_still).state || !id(motion_monitor).valid())
+                            return cancel("timer or switch changed");
+                          if (id(battery_shutdown).is_running()) return cancel("battery shutdown active");
+                          if (id(front_button).state || id(side_button).state || id(press_single).is_running() ||
+                              id(press_double).is_running() || id(press_long).is_running() || id(bridge_link)->usb_sending())
+                            return cancel("button active");
+                          uint8_t reg = 0, power = 0;
+                          if (id(bus_i2c)->write_readv(0x34, &reg, 1, &power, 1) != i2c::ERROR_OK)
+                            return cancel("power status read failed");
+                          if (bool(power & 0xA0) != id(external_power).state)
+                            return cancel("USB status changed");
+                          if (id(usb_press_pending) && id(bridge_link)->subscribed())
+                            return cancel("USB press pending");
+                          uint8_t irq = 0;
+                          reg = 0x3A;
+                          if (id(bus_i2c)->write_readv(0x68, &reg, 1, &irq, 1) != i2c::ERROR_OK)
+                            return cancel("motion interrupt read failed");
+                          if (irq & 0xE0) return cancel("new motion interrupt");
+                          ESP_LOGI("bridge", "Sleep checks passed, entering deep sleep");
+                          return true;
+                      then:
+                        - script.stop: auto_press_loop
+                        - script.stop: usb_start_press
+                        - output.turn_off: red_led
+                        - script.execute: screen_sleep
+                        - deep_sleep.enter: parked_sleep
+                        - logger.log:
+                            level: WARN
+                            format: "Sleep cancelled: ESPHome returned from deep sleep request"
+                else:
+                  - logger.log:
+                      level: WARN
+                      format: "Sleep cancelled: unable to clear motion interrupt"
       - lambda: |-
-          ESP_LOGW("bridge", "Sleep cancelled, resetting the motion timer");
           id(imu_ok) = id(motion_monitor).configure(id(bus_i2c));
+          if (!id(imu_ok)) ESP_LOGW("bridge", "Failed to restore motion monitoring");
   # Only an actual USB rising edge (or first reading at boot) arms this script.
   # Do not fire again on a Bluetooth reconnect during the same power session.
   - id: usb_start_press
