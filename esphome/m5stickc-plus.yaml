@@ -293,7 +293,7 @@ display:
                  !id(press_on_usb_power).state ? "TX OFF" : !id(external_power).has_state() ? "USB ?" :
                  !id(external_power).state ? "NO USB" : "RESUME");
       } else if (id(sleep_when_still).state && id(motion_monitor).valid() &&
-                 id(motion_monitor).seconds_left(millis()) < 595 && !shutdown) {
+                 id(motion_monitor).seconds_left(millis()) + 5U < id(motion_monitor).timeout_seconds() && !shutdown) {
         const unsigned left_idle = id(motion_monitor).seconds_left(millis());
         it.printf(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT,
                   "Z %u:%02u", left_idle / 60, left_idle % 60);
@@ -392,7 +392,9 @@ script:
   - id: park_device
     mode: single
     then:
-      - logger.log: "Stationary for 10 minutes, preparing deep sleep"
+      - logger.log:
+          format: "Stationary for %u minutes, preparing deep sleep"
+          args: [id(motion_monitor).timeout_seconds() / 60U]
       - if:
           condition:
             lambda: return id(motion_monitor).prepare(id(bus_i2c));
@@ -574,6 +576,23 @@ switch:
       - script.execute: screen_sleep
 
 number:
+  - platform: template
+    name: Stillness sleep delay
+    id: stillness_sleep_delay
+    icon: mdi:timer-sand
+    entity_category: config
+    unit_of_measurement: min
+    mode: box
+    min_value: 1
+    max_value: 120
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    on_value:
+      - lambda: id(motion_monitor).set_timeout_minutes(static_cast<unsigned>(x));
+      - delay: 100ms
+      - lambda: global_preferences->sync();
   - platform: template
     name: USB press delay
     id: usb_press_delay

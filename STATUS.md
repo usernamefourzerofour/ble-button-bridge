@@ -2,6 +2,12 @@
 
 Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## Adjustable stillness delay
+
+Firmware **0.1.24** exposes **Stillness sleep delay** in minutes with a default of 10. ESPHome 2026.11.3 validated the example and generated C++ code. Host tests passed for 1, 10 and 120 minutes, motion resets, clock wrap and the existing USB tap. Verify persistence on hardware.
+
+The owner's Home Assistant history showed 18 consecutive ten-minute countdown resets with continuous updates. The transition to sleep remains under investigation. This setting changes the delay only.
+
 ## USB startup press confirmed
 
 On 2026-12-15 the owner confirmed that the USB startup press worked on the M5StickC Plus after the 0.1.23 change to a 150 ms front button tap. The installed ESPHome version was not reported.

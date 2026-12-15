@@ -14,7 +14,8 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 | Screen timeout | 30 seconds | Turns off the backlight. Set to 0 to keep the screen on. |
 | Power off on battery | On | Shuts down after unplugging USB. Reconnect USB during the countdown to cancel. |
 | Battery shutdown delay | 30 seconds | Sets the time from unplugging USB to shutdown. |
-| Sleep when stationary | On | Enters deep sleep after 10 minutes without detected movement, even on USB. |
+| Sleep when stationary | On | Enables the motion-based sleep timer, even on USB. |
+| Stillness sleep delay | 10 minutes | Set 1–120 minutes in whole minutes. Changing the value restarts the countdown. |
 
 With both press switches enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first 30-minute interval expires. Turn it off for a stationary Auto press test.
 
@@ -59,7 +60,7 @@ Bluetooth and Auto press run locally. The package does not start a Wi-Fi hotspot
 
 ## Sleep when stationary (M5StickC Plus)
 
-**Sleep when stationary** is on by default and saved locally. Ten minutes of quiet MPU6886 readings put the ESP32 into deep sleep even with USB power. The device stops sending presses and disconnects from Wi-Fi and BLE. The power controller and motion sensor stay powered. The shorter battery shutdown timer still takes priority when USB is removed.
+**Sleep when stationary** is on by default and saved locally. Set **Stillness sleep delay** under **Configuration** in Home Assistant. The M5Stick saves the delay across restarts. After that many minutes without detected motion it attempts to enter deep sleep, even on USB power. The **Stillness sleep remaining** sensor reports seconds. For a quick test set the delay to 1 minute and watch the logs as the timer expires. The device stops sending presses and disconnects from Wi-Fi and BLE. The power controller and motion sensor stay powered. The shorter battery shutdown timer still takes priority when USB is removed.
 
 At 10 Hz, an acceleration change of at least 0.018 g relative to a slow three-axis average resets the timer. Missing or invalid data cannot count as stillness. Check **Stillness sleep remaining** in HA or the amber **Z m:ss** on the active screen. This detects motion of the device, not vehicle speed or Park. Smooth travel or vibration can cause false results. Disable the switch for bench testing or uninterrupted stationary use.
 

@@ -7,12 +7,18 @@ namespace bridge_motion {
 // MPU6886 at +/-2 g. Compare each axis to a slow reference, independent of mounting angle.
 class Monitor {
  public:
-  static constexpr uint32_t TIMEOUT_MS = 600000;
+  void set_timeout_minutes(unsigned minutes) {
+    if (minutes < 1 || minutes > 120 || minutes == timeout_minutes_) return;
+    timeout_minutes_ = minutes;
+    reset();  // A shorter setting must not put the device to sleep immediately.
+  }
+  unsigned timeout_seconds() const { return timeout_minutes_ * 60U; }
   void reset() { valid_ = false; }
   bool valid() const { return valid_; }
   unsigned seconds_left(uint32_t now) const {
     const uint32_t elapsed = now - last_motion_;
-    return !valid_ ? 600 : elapsed >= TIMEOUT_MS ? 0 : (TIMEOUT_MS - elapsed + 999) / 1000;
+    const uint32_t duration = timeout_seconds() * 1000U;
+    return !valid_ ? timeout_seconds() : elapsed >= duration ? 0 : (duration - elapsed + 999) / 1000;
   }
   bool sample(uint32_t now, const uint8_t *raw) {
     if (now - last_sample_ > 1000) reset();
@@ -77,6 +83,7 @@ class Monitor {
     return bus->write(addr,data,2) == 0;
   }
   float baseline_[3]{};
+  unsigned timeout_minutes_{10};
   uint32_t last_motion_{0}, last_sample_{0};
   bool valid_{false};
 };

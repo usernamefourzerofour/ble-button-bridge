@@ -39,6 +39,24 @@ int main() {
     assert(m.seconds_left(start+1202000)==600);
   }
   Monitor m;
+  assert(m.timeout_seconds() == 600);
+  for (unsigned minutes : {1U, 120U, 10U}) {
+    m.set_timeout_minutes(minutes);
+    const uint32_t duration = minutes * 60000U;
+    assert(!m.valid() && m.seconds_left(0) == minutes * 60);
+    const uint32_t start = UINT32_MAX - 20000U;
+    for (unsigned t=0; t<duration; t+=100) assert(!m.sample(start+t,still));
+    m.set_timeout_minutes(minutes);  // Repeated value preserves the countdown.
+    assert(m.seconds_left(start+duration-1)==1);
+    assert(m.sample(start+duration,still));
+  }
+  m.set_timeout_minutes(1);
+  assert(!m.sample(0,still));
+  for (unsigned t=100; t<60000; t+=100) assert(!m.sample(t,still));
+  assert(!m.sample(60000,bump) && m.seconds_left(60000)==60);
+  m.set_timeout_minutes(0);
+  m.set_timeout_minutes(121);
+  assert(m.timeout_seconds()==60);
   Bus b;
   assert(m.configure(&b));
   b.who=0;

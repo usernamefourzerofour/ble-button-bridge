@@ -2,7 +2,9 @@
 
 Check that 0.1.22 survives a USB power cycle after installation. Keep power connected for 90 seconds for the baseline. Separately test a fresh OTA installation with a normal timed shutdown before 60 seconds. Check logs for rollback and verify Commander pairing. Repeat the USB startup test below.
 
-## Verify stillness sleep (0.1.19)
+## Verify stillness sleep (0.1.24)
+
+Set Stillness sleep delay to 1 minute in Home Assistant. Confirm a fresh countdown and check that the setting survives a restart. Capture logs around expiry to distinguish cancellation from immediate wake. Restore the 10-minute default for the longer test.
 
 With USB attached, Auto press off and a harmless action selected, leave the device stationary. Check the HA countdown, then move it just before ten minutes and verify the timer resets. After ten uninterrupted minutes verify the screen, BLE and Wi-Fi turn off. Test motion and side button B separately. Check that neither produces a USB startup press. Check removal of USB during sleep, the existing shutdown delay and subsequent USB insertion. Check a normal drive for false sleep and a parked car for false wakeups. Record hardware and ESPHome versions.
 
