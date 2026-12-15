@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The ESPHome variant uses the native Home Assistant API. The Linux/BlueZ MQTT add-on remains an alternative, with its earlier test history in [CLAUDE.md](CLAUDE.md).
+Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
 ## Ready for hardware test
 

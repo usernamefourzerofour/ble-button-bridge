@@ -2,13 +2,9 @@
 
 @AGENTS.md
 
-The BlueZ development history and protocol notes below provide background.
-
 ## Goal
-Control an Enhance Auto **Commander (Gen 2)** in a Tesla from **Home Assistant** without an ESP32.
-A Linux machine with Bluetooth (BlueZ) pretends to be the official BLE button `ENH_BTN`, and HA presses it via MQTT.
 
-**Long-term goal:** talk to the Commander in both directions (read status/state, not just send button presses).
+Use the M5StickC Plus as a Bluetooth button controlled through the native ESPHome API in Home Assistant. Follow [the installation guide](README.md) for the current workflow. The earlier prototype below is historical context only.
 
 ## Origin
 Python port of [Beat's original virtual button project](https://github.com/Beat-YT/s3xy-virtual-button) (ESP32/Arduino, MIT).
@@ -22,7 +18,7 @@ All protocol details below come from that repo's the original button implementat
 - **Second attempt (v0.3.0) failed the same way** (no connection logged). nRF Connect (iPhone) at the car showed: `ENH_BTN` advertising correctly (name + service `00003d46-…`) but only **-92 dBm**, while the Tesla (`S…C`) and the Commander were at -55 dBm. **Main suspect now: range/signal strength.** A real button sits inside the car, centimetres from the Commander. **Verified with nRF Connect (v0.3.0):** connect, `ServicesResolved`, Just Works pairing (`RequestAuthorization` on the agent, iOS shows a pairing dialog), `Bonded=True, Paired=True`, service/characteristics as in the sketch, and reading `3d49` returns `SABRINASNS`. So the bridge works when it is reachable. Next: improve signal (USB dongle on an extension cable towards the car, or the ESPHome/ESP32 route).
 - HA side: MQTT discovery creates `button` entities (Press / Double press / Long press) plus a `binary_sensor` "Commander connected". This needs Mosquitto + the MQTT integration in HA.
 
-## Files
+## Historical file map
 | File | Purpose |
 |---|---|
 | `repository.yaml` | Makes the GitHub repo installable as an HA add-on repository |
@@ -33,13 +29,13 @@ All protocol details below come from that repo's the original button implementat
 | `ble_button/CHANGELOG.md` | Release notes, shown by HA when an update is offered |
 | `ble_button/DOCS.md`, `translations/` | Add-on documentation and option labels |
 | `ble_button/requirements.txt` | bless (<0.4; 0.3.0 still uses dbus-next), paho-mqtt (v2 API), dbus-next |
-| `esphome/ble-button.yaml` | ESPHome alternative for an ESP32 near the car (a package, added to the device YAML via `github://…@main`): ESPHome's `esp32_ble_server` (2026.11+) plus the `button_ble_security` external component, native HA API, no MQTT. Auto press switch + interval + gesture select (0.1.7). `bridge_firmware_version` substitution shown on the M5 screen |
+| `esphome/ble-button.yaml` | ESPHome package for an ESP32 near the car (a package, added to the device YAML via `github://…@main`): ESPHome's `esp32_ble_server` (2026.11+) plus the `button_ble_security` external component, native HA API, no MQTT. Auto press switch + interval + gesture select (0.1.7). `bridge_firmware_version` substitution shown on the M5 screen |
 | `esphome/m5stickc-plus.yaml` | Erik's board (M5StickC Plus, ESP32-PICO-D4): includes `ble-button.yaml`, red LED (G10) = connected, front button (G37) = raw down/up to the Commander when subscribed, advertises for pairing automatically, status screen with charge/battery estimate and version, idle timeout with side button B (G39) wake (0.1.8), power-off when USB (AXP192 ACIN) is gone (0.1.9) (ST7789V via `mipi_spi`, 135x240 offset 52/40; AXP192 LDO2/LDO3 switched on over I2C 0x34 in `on_boot`) |
 | `esphome/components/button_ble_security/` | External component (added with Codex): requests encryption on connect like the sketch, tracks the CCCD subscription, queues the `B6`/`A4` replies until notifications are enabled, `ready_for_press()`, `unpair()` (`A1`), optional `hold_to_pair` (advertise/accept new peers only while the M5 button is held, bonded peers reconnect; `A1` removes the bond), raw front-button down/up notifies |
 | `esphome/example-m5stickc-plus.yaml` | Complete device YAML showing the `github://` package line |
 | `esphome/README.md` | Install/pairing guide for the ESPHome variant |
 | `ble-button.service` | systemd unit for non-HA-OS installs; MQTT settings are passed in as env vars |
-| `README.md` | User guide (add-on install, manual install, pairing, HA usage) |
+| `README.md` | Home Assistant ESPHome setup and pairing |
 
 ## BLE protocol (ENH_BTN)
 - Advertised name `ENH_BTN`. The service UUID is in the scan response.
@@ -65,12 +61,6 @@ All protocol details below come from that repo's the original button implementat
 - HA's own Bluetooth integration uses the same BlueZ. Preferably use a separate adapter (`BT_ADAPTER=hci1`).
 - bless's `is_connected()` means "a central is subscribed to notifications", not "a device is connected" (nRF Connect connected + paired without subscribing, and the sensor stayed off). That is fine for presses, which only work when subscribed. It is polled every 5 s for the binary_sensor. Connection events themselves are logged immediately via D-Bus `PropertiesChanged` on `org.bluez.Device1` (filtered to our adapter).
 - The method signatures in `JustWorksAgent` use dbus-next string annotations (`"o"`, `"u"`, `"s"`). pyflakes reports them as false positives.
-
-## How to test the BlueZ add-on
-1. Open the add-on's **Log** tab (or `journalctl -u ble-button -f` for a manual install), then on the Commander: Buttons -> Add Button.
-2. Expected: `Pairing confirmed`, then `ID write: b6` and `Commander initialized`.
-3. Press "Press" in HA and check that the Commander reacts.
-4. Debug BLE: `btmon` on the host, or nRF Connect on a phone.
 
 ## Roadmap ideas
 1. Get pairing + single/double/long working on real hardware.

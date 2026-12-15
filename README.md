@@ -1,6 +1,36 @@
 # BLE Button Bridge
 
-An independent Bluetooth button bridge for Home Assistant. Use [ESPHome](esphome/README.md) on an M5StickC Plus or the Linux add-on below.
+Trigger a Commander button from Home Assistant using an M5StickC Plus running ESPHome. The M5Stick talks to the Commander over Bluetooth. It can also press once at power-up or repeat a press every 30 minutes, even away from home Wi-Fi.
+
+## Set up the M5StickC Plus in Home Assistant
+
+1. Open **ESPHome Device Builder** (2026.11 or newer) in Home Assistant. Select **Edit** on your M5StickC Plus. For a new device, choose **New Device** first.
+2. Keep the device name, Wi-Fi, API and OTA settings generated for your device. Check that the `esp32` section uses `board: m5stick-c` and the `esp-idf` framework. See the [complete device YAML](esphome/example-m5stickc-plus.yaml) for the layout.
+3. Paste this block at the end of the YAML. If you already have `packages:`, add or replace just the bridge entry under it.
+
+```yaml
+packages:
+  bridge:
+    url: https://github.com/usernamefourzerofour/ble-button-bridge
+    ref: main
+    files: [esphome/m5stickc-plus.yaml]
+    refresh: always
+```
+
+4. Select **Save → Install**. Use USB for the first installation. For updates, select **Wirelessly** while the device is awake and connected to Wi-Fi.
+5. In Home Assistant, open **Settings → Devices & services** and add the discovered ESPHome device if prompted.
+
+## Pair and test
+
+**Press on USB power is on by default.** The bridge can send a press after installation or pairing. For a manual test, turn it off in Home Assistant before pairing and leave **Auto press** off.
+
+1. With the car parked and awake, place the M5Stick near the Commander. In the Enhance Auto app, open **Buttons → Add Button**. Skip this step if the Commander is already paired.
+2. Assign a harmless, easy-to-see action to a single press. Wait for **READY** on the M5Stick.
+3. Open the device in Home Assistant and select **Press**. Check that the action runs once.
+
+To test startup, enable **Press on USB power**, unplug USB, wait for the device to power off and reconnect it. Watch the bottom right corner for **TX WAIT**, a 10-second countdown once connected, then **TX DONE**. Check the actual response in the car. TX DONE only confirms that the local script finished.
+
+See [settings and troubleshooting](esphome/README.md) for Auto press, sleep, display indicators and updates.
 
 ## Why I built this
 
@@ -11,55 +41,3 @@ This project isn't meant to replace buying the official [S3XY Buttons](https://w
 ## Credits
 
 This bridge builds on [Beat-YT/s3xy-virtual-button](https://github.com/Beat-YT/s3xy-virtual-button). Thank you, Beat, for figuring out how the button communicates over Bluetooth and sharing your ESP32 implementation under the [MIT license](LICENSE).
-
-## Linux and MQTT
-
-Existing add-on users should stop the previous installation first. The new add-on slug and MQTT node are `ble_button`. Review MQTT topics and automation entity IDs after migrating.
-
-A Linux machine with Bluetooth (e.g. the Home Assistant host or a Raspberry Pi) pretends to be an
-`ENH_BTN` button, and Home Assistant gets three buttons via MQTT: **Press**, **Double press** and
-**Long press**, plus a sensor showing whether the Commander is connected.
-
-## Requirements
-- Linux with BlueZ and a Bluetooth adapter **within BLE range of the car** (typically ~10 m)
-- An MQTT broker in Home Assistant (e.g. the Mosquitto add-on) + the MQTT integration
-- Preferably an adapter that Home Assistant's Bluetooth integration is *not* using at the same time
-
-## Install as a Home Assistant add-on (Home Assistant OS)
-1. *Settings → Add-ons → Add-on store → ⋮ → Repositories*, and add
-   `https://github.com/usernamefourzerofour/ble-button-bridge`
-2. Install **BLE Button Bridge** and start it. The MQTT login is fetched from Mosquitto automatically.
-3. See the add-on's *Documentation* tab for options and pairing.
-
-## Alternative: an ESP32 with ESPHome
-If the Home Assistant machine is too far from the car, put an ESP32 close to the car instead.
-See [`esphome/README.md`](esphome/README.md).
-
-## Manual install (Raspberry Pi OS / Debian, without HA OS)
-```bash
-sudo mkdir -p /opt/bridge && sudo cp ble_button/ble_bridge.py ble_button/requirements.txt /opt/bridge/
-sudo python3 -m venv /opt/bridge/venv
-sudo /opt/bridge/venv/bin/pip install -r /opt/bridge/requirements.txt
-# Create /etc/ble-button.env as root (mode 600). Set MQTT_HOST and, if required,
-# MQTT_USER and MQTT_PASS, one NAME=value per line. Keep this file local.
-sudo cp ble-button.service /etc/systemd/system/
-sudo systemctl daemon-reload && sudo systemctl enable --now ble-button
-journalctl -u ble-button -f
-```
-
-## Pairing
-1. Start the add-on/service. It advertises as `ENH_BTN`.
-2. On the Commander: **Buttons -> Add Button**.
-3. The log should show `Commander initialized`, and in HA "Commander connected" changes to *Connected*.
-
-## Usage in HA
-The buttons are called e.g. `button.ble_button_bridge_press`, so they can be used in automations, scripts and dashboards:
-```yaml
-action: button.press
-target:
-  entity_id: button.ble_button_bridge_press
-```
-
-## Troubleshooting
-- No pairing: run `bluetoothctl show` and check `Powered: yes`. Try `BT_ADAPTER=hci1` for a USB dongle.
-- Presses do nothing: the Commander must be connected (see the sensor), and the car must be nearby.
