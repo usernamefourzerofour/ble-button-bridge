@@ -59,7 +59,7 @@ interval:
           if (!id(motion_monitor).poll(id(bus_i2c), millis())) return;
           if (!id(external_power).has_state() || id(battery_shutdown).is_running() ||
               id(press_single).is_running() || id(press_double).is_running() ||
-              id(press_long).is_running() || id(front_button).state || id(side_button).state) return;
+              id(press_long).is_running() || id(bridge_link)->usb_sending() || id(front_button).state || id(side_button).state) return;
           id(park_device).execute();
   - interval: 1s
     then:
@@ -430,14 +430,13 @@ script:
           condition:
             lambda: |-
               return id(external_power).state && id(press_on_usb_power).state &&
-                  id(bridge_link)->usb_ready(unsigned(id(usb_press_delay).state)) && !id(press_single).is_running()
+                  !id(front_button).state && id(bridge_link)->usb_ready(unsigned(id(usb_press_delay).state)) && !id(press_single).is_running()
                   && !id(press_double).is_running() && !id(press_long).is_running();
       - lambda: id(usb_press_pending) = false;
       # Never replay a partial send. The Commander may already have acted.
       - lambda: |-
           id(usb_attempt_ms) = millis();
           id(bridge_link)->begin_usb_press();
-      - script.execute: press_single
       - script.execute: screen_wake
       - if:
           condition:

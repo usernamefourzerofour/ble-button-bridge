@@ -4,6 +4,8 @@ Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 
 
 ## Ready for hardware test
 
+Firmware **0.1.23** changes only the USB startup gesture to the front button path. The owner reported that the updated device still missed startup while the physical front button worked immediately. No log or TX status confirms where it failed. ESPHome 2026.11.3 compiled this build. A mock radio test (`python3 tests/usb_press_test.py`) matched the front button notifications and checked the scheduled release, interrupted send and wait gate. Vehicle response remains unverified.
+
 Firmware **0.1.22** runs ESPHome safe shutdown hooks before the AXP192 power cut. The owner saw 0.1.21 and LINK after flashing, then 0.1.17 after a power cycle. Early OTA rollback is likely, pending logs and a hardware retest. ESPHome 2026.11.3 compiled this build. A host test with a simulated power chip checked hook ordering, USB return, disabled shutdown and I²C errors. Actual bootloader behavior remains untested.
 
 Firmware **0.1.21** carries forward the 0.1.20 USB startup changes and uses LINK on the display. The firmware keeps the BLE identity, UUIDs and button settings. The Linux add-on uses new MQTT identifiers.

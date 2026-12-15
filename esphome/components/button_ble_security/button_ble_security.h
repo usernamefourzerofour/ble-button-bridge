@@ -126,8 +126,8 @@ class ButtonBLESecurity : public Component {
   bool idle_for_press() const { return this->subscribed_ && !this->test_ && !this->front_button_down_; }
   bool subscribed() const { return this->subscribed_; }
 
-  void set_front_button(bool down) {
-    if (this->test_ || !this->subscribed_ || down == this->front_button_down_)
+  void set_front_button(bool down, bool startup = false) {
+    if (startup != this->usb_tx_ || this->test_ || !this->subscribed_ || down == this->front_button_down_)
       return;
     this->front_button_down_ = down;
     this->notify_->set_value({static_cast<uint8_t>(down ? 0x01 : 0x00)});
@@ -174,13 +174,22 @@ class ButtonBLESecurity : public Component {
   bool usb_sent() const { return this->usb_result_ == USB_SENT; }
   const char *usb_result() const { return this->usb_result_; }
   void begin_usb_press() {
+    if (!this->idle_for_press()) return;
     this->usb_tx_ = true;
     this->usb_result_ = "Sending";
-    ESP_LOGI("bridge", "USB startup: running Press after %lu ms of stable BLE",
+    ESP_LOGI("bridge", "USB startup: front button tap after %lu ms of stable BLE",
              static_cast<unsigned long>(millis() - this->usb_quiet_since_));
+    // Same two notifications as GPIO37. Complete the release even if USB is unplugged.
+    this->set_front_button(true, true);
+    this->set_timeout("usb_release", 150, [this]() {
+      if (!this->usb_tx_) return;
+      this->set_front_button(false, true);
+      this->finish_usb_press(true);
+    });
   }
   void finish_usb_press(bool complete) {
     if (!this->usb_tx_) return;
+    if (!complete) this->cancel_timeout("usb_release");
     this->usb_tx_ = false;
     this->usb_result_ = complete ? USB_SENT : "Interrupted";
     ESP_LOGI("bridge", "USB startup: %s", this->usb_result_);
@@ -212,6 +221,7 @@ class ButtonBLESecurity : public Component {
   }
 
   bool ready_for_press() const {
+    if (this->usb_tx_) return false;
     if (this->test_) {
       ESP_LOGW("bridge", "Press skipped during test %s", this->test_->name);
       return false;
@@ -236,7 +246,7 @@ class ButtonBLESecurity : public Component {
  private:
   uint32_t usb_quiet_since_{0};
   bool usb_tx_{false};
-  static constexpr char USB_SENT[] = "Press script completed";
+  static constexpr char USB_SENT[] = "Front button tap completed";
   const char *usb_result_{"Idle"};
 
   struct Trial {

@@ -31,7 +31,7 @@ The large **NEXT PRESS IN** timer is for Auto press. **POWER OFF IN** counts dow
 | TX WAIT | Waiting for the Commander to enable notifications. |
 | TX 10s | Counting down to a single press. |
 | TX BUSY | Waiting for the sender to become available. |
-| TX DONE | The local script finished. Check whether the car responded. |
+| TX DONE | The bridge finished the local tap. Check whether the car responded. |
 | TX FAIL | The transmission was interrupted. |
 | TX OFF | Press on USB power is disabled. |
 | NO USB | The device is running on battery. |
@@ -51,7 +51,7 @@ ESPHome normally confirms a new image after one minute. Earlier packages could c
 
 ## If the Commander never becomes ready
 
-Open **Logs** in ESPHome Device Builder. Look for `Commander connected` followed by `Commander notifications enabled`. A previously paired Commander may skip the initialization request. If the countdown finishes and nothing happens, try **Press** manually with the same button assignment.
+Open **Logs** in ESPHome Device Builder. Look for `Commander connected` followed by `Commander notifications enabled`. A previously paired Commander may skip the initialization request. From 0.1.23 the startup press uses the physical front button path with a 150 ms hold. Check for `Front button down` and `Front button up` in the logs. If the countdown finishes and nothing happens, compare with a short tap on the front button.
 
 ## Driving without Wi-Fi
 
