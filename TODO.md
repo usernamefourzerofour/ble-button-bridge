@@ -6,9 +6,9 @@ Check that 0.1.22 survives a USB power cycle after installation. Keep power conn
 
 With USB attached, Auto press off and a harmless action selected, leave the device stationary. Check the HA countdown, then move it just before ten minutes and verify the timer resets. After ten uninterrupted minutes verify the screen, BLE and Wi-Fi turn off. Test motion and side button B separately. Check that neither produces a USB startup press. Check removal of USB during sleep, the existing shutdown delay and subsequent USB insertion. Check a normal drive for false sleep and a parked car for false wakeups. Record hardware and ESPHome versions.
 
-## Verify USB startup on 0.1.23
+## USB startup edge cases
 
-Park with Auto press off, USB startup on and a harmless action assigned. Cold boot with USB attached. Record firmware version, USB press status and actual action. Compare with a tap on the M5Stick front button. Look for Front button down and up in the log. If TX DONE appears without an action, test 20 s instead of 10 s. Test disconnect during the wait, cancellation on unplug, and wake without USB insertion.
+The owner confirmed the normal startup press after the 0.1.23 change. Test disconnect during the wait, cancellation on unplug, and wake without USB insertion.
 
 ## Verify offline use (0.1.17)
 

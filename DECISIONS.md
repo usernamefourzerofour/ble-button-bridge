@@ -84,4 +84,4 @@ Use BLE Button Bridge for the project and LINK for the display. Retain the BLE p
 
 ## 2026-12-15. Reproduce the physical front button at startup
 
-In 0.1.23 the USB gesture uses the same method as GPIO37, with a scheduled release after 150 ms. The previous Home Assistant Press sequence released after 10 ms and sent two additional packets. Keep Home Assistant and periodic presses unchanged until the owner tests the physical-button sequence in the car. Avoid retries because there is no acknowledgement of the vehicle action.
+In 0.1.23 the USB gesture uses the same method as GPIO37, with a scheduled release after 150 ms. The previous Home Assistant Press sequence released after 10 ms and sent two additional packets. The owner confirmed that startup now works. Keep this sequence for USB startup. The test did not isolate timing from packet count. Avoid retries because there is no acknowledgement of the vehicle action.
