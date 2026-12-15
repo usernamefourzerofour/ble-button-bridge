@@ -22,7 +22,7 @@ The M5StickC Plus package path is unchanged. For the generic package use `esphom
 
    ```yaml
    packages:
-     bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/ble-button.yaml@main
+     bridge: github://usernamefourzerofour/ble-button-bridge/esphome/ble-button.yaml@main
    ```
 
 3. Install it. The first time over USB, after that over Wi-Fi.
@@ -34,7 +34,7 @@ For an existing device, replace only the bridge entry in `packages`. Keep your c
 ```yaml
 packages:
   bridge:
-    url: https://github.com/usernamefourzerofour/s3xy-ha-bridge
+    url: https://github.com/usernamefourzerofour/ble-button-bridge
     ref: main
     files: [esphome/m5stickc-plus.yaml]
     refresh: always

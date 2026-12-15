@@ -3,7 +3,7 @@
 # Add it to the YAML that ESPHome Device Builder created for your M5StickC Plus:
 #
 #   packages:
-#     bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/m5stickc-plus.yaml@main
+#     bridge: github://usernamefourzerofour/ble-button-bridge/esphome/m5stickc-plus.yaml@main
 #
 # Includes ble-button.yaml and adds:
 #   - the red LED (G10) lights up while the Commander is connected

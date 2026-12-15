@@ -8,7 +8,7 @@
 # created for your device (which has Wi-Fi, API and OTA):
 #
 #   packages:
-#     bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/ble-button.yaml@main
+#     bridge: github://usernamefourzerofour/ble-button-bridge/esphome/ble-button.yaml@main
 #
 # Needs an original ESP32, ESP32-S3 or ESP32-C3 (not ESP32-S2: no Bluetooth),
 # the esp-idf framework and ESPHome 2026.11 or newer.
@@ -57,7 +57,7 @@ substitutions:
   bridge_button_id: SABRINASNS
 
 external_components:
-  - source: github://usernamefourzerofour/s3xy-ha-bridge@main
+  - source: github://usernamefourzerofour/ble-button-bridge@main
     components: [button_ble_security]
     refresh: always
 

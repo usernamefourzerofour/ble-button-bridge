@@ -2,7 +2,7 @@ name: BLE Button Bridge
 version: "0.4.0"
 slug: ble_button
 description: Control a Commander from Home Assistant via a virtual Bluetooth button (ENH_BTN)
-url: https://github.com/usernamefourzerofour/s3xy-ha-bridge
+url: https://github.com/usernamefourzerofour/ble-button-bridge
 arch:
   - aarch64
   - amd64

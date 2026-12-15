@@ -27,7 +27,7 @@ A Linux machine with Bluetooth (e.g. the Home Assistant host or a Raspberry Pi) 
 
 ## Install as a Home Assistant add-on (Home Assistant OS)
 1. *Settings → Add-ons → Add-on store → ⋮ → Repositories*, and add
-   `https://github.com/usernamefourzerofour/s3xy-ha-bridge`
+   `https://github.com/usernamefourzerofour/ble-button-bridge`
 2. Install **BLE Button Bridge** and start it. The MQTT login is fetched from Mosquitto automatically.
 3. See the add-on's *Documentation* tab for options and pairing.
 
