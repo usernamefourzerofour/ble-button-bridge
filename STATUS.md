@@ -2,6 +2,12 @@
 
 Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## X-axis wake under investigation
+
+The owner's ESPHome 2026.11.3 log following the 0.1.27 update shows sleep after ten minutes, followed by a rapid restart. The wake report identified GPIO35, no USB event and an X-axis motion flag. The report alone cannot distinguish a physical vibration from a sensor transient.
+
+Firmware **0.1.28** adds a saved wake threshold. The first trial uses 16 instead of 8 on all axes. Host tests verified register values and rejected out-of-range settings. Real-world wake sensitivity needs testing.
+
 ## Immediate wake under investigation
 
 The owner reported no movement, button press or USB change. The latest ESPHome 2026.11.3 log following the 0.1.26 update shows the sleep checks passed, ESPHome began sleep, the API disconnected and a new boot followed almost immediately. No wake cause was visible over Wi-Fi.

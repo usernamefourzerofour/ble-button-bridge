@@ -101,3 +101,7 @@ Use the [MPU6886 register map and sections 8.20–8.22](https://m5stack.oss-cn-s
 ## 2026-12-15. Report wake evidence after network reconnection
 
 Capture the ESP32 wake source, AXP192 power events and MPU6886 motion flags at boot before reconfiguring peripherals. GPIO35 is shared. Latched flags are evidence and can overlap. Do not infer motion from GPIO35 alone. Keep the report in RAM until the next boot. Publish to Home Assistant and repeat in the log after 15 seconds.
+
+## 2026-12-15. Tune wake sensitivity separately from stillness
+
+The X-axis flag after sleep warrants a controlled threshold test. Keep all axes active and leave the awake motion algorithm unchanged. Use a raw range of 1–64 for tuning, with 16 as a trial default and 8 available to reproduce the previous behavior.

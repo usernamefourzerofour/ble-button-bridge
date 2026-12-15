@@ -2,7 +2,9 @@
 
 Check that 0.1.22 survives a USB power cycle after installation. Keep power connected for 90 seconds for the baseline. Separately test a fresh OTA installation with a normal timed shutdown before 60 seconds. Check logs for rollback and verify Commander pairing. Repeat the USB startup test below.
 
-## Investigate immediate wake (0.1.27)
+## Test wake threshold (0.1.28)
+
+Use a one-minute delay and a threshold of 16. Leave the parked device untouched for three minutes. Verify that updates stop and that normal movement wakes the device. If it wakes immediately with a motion flag, repeat with 32. If normal movement fails, use button B and lower the threshold. Restore the normal delay after testing.
 
 After a stationary sleep attempt, record Last wake reason if the unit returns online without intervention. Distinguish GPIO35 and its latched flags from GPIO39 or a reset. If it stays asleep, wake with button B and check the report.
 

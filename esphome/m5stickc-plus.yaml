@@ -445,7 +445,13 @@ script:
                          "motion or sample gap" : "invalid accelerometer reading");
                 return false;
               }
-              if (!id(motion_monitor).prepare(id(bus_i2c))) {
+              const auto threshold = id(wake_motion_threshold).state;
+              if (!(threshold >= 1 && threshold <= 64)) {
+                ESP_LOGW("bridge", "Sleep cancelled: invalid wake threshold");
+                return false;
+              }
+              ESP_LOGI("bridge", "Wake motion threshold %.0f", threshold);
+              if (!id(motion_monitor).prepare(id(bus_i2c), static_cast<unsigned>(threshold))) {
                 ESP_LOGW("bridge", "Sleep cancelled: wake configuration failed");
                 return false;
               }
@@ -662,6 +668,22 @@ switch:
       - script.execute: screen_sleep
 
 number:
+  # Raw MPU6886 wake threshold. Higher values require stronger motion.
+  - platform: template
+    name: Wake motion threshold
+    id: wake_motion_threshold
+    icon: mdi:vibrate
+    entity_category: config
+    mode: box
+    min_value: 1
+    max_value: 64
+    step: 1
+    initial_value: 16
+    optimistic: true
+    restore_value: true
+    on_value:
+      - delay: 100ms
+      - lambda: global_preferences->sync();
   - platform: template
     name: Stillness sleep delay
     id: stillness_sleep_delay

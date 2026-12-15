@@ -60,14 +60,14 @@ class Monitor {
     }
     return sample(now, raw);
   }
-  template<class Bus> bool prepare(Bus *bus) {
+  template<class Bus> bool prepare(Bus *bus, unsigned threshold) {
+    if (threshold < 1 || threshold > 64) return false;
     // AXP192 IRQ1: only ACIN/VBUS insert and remove. Clear old events first.
     if (!put(bus,0x34,0x40,0) || !put(bus,0x34,0x41,0) || !put(bus,0x34,0x42,0) ||
         !put(bus,0x34,0x43,0) || !put(bus,0x34,0x4A,0) ||
         !put(bus,0x34,0x44,0xFF) || !put(bus,0x34,0x40,0x6C)) return false;
     // DS-000193 rev 1.1 register map and sections 8.20-8.22 specify 0x20-0x22.
     // The setup summary in section 5.1 incorrectly starts at 0x1F.
-    constexpr uint8_t threshold = 8;
     if (!put(bus,0x68,0x1D,1)) return false;
     for (uint8_t reg = 0x20; reg <= 0x22; ++reg) {
       uint8_t actual = 0;

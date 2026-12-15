@@ -67,19 +67,30 @@ int main() {
   assert(m.timeout_seconds()==60);
   Bus b;
   assert(m.configure(&b));
-  assert(m.prepare(&b));
+  assert(m.prepare(&b, 8));
   assert(b.registers[0x1F] == 0);
   for (uint8_t axis : {0x20, 0x21, 0x22}) {
     assert(b.registers[axis] == 8);
     Bus faulty;
     faulty.mismatch = axis;
-    assert(!m.prepare(&faulty));
+    assert(!m.prepare(&faulty, 16));
     assert(faulty.registers[0x38] == 0);  // Do not arm with an unverified axis.
+  }
+  for (unsigned threshold : {1U, 8U, 16U, 32U, 64U}) {
+    Bus sensor;
+    assert(m.prepare(&sensor, threshold));
+    for (uint8_t axis : {0x20, 0x21, 0x22}) assert(sensor.registers[axis] == threshold);
+    assert(sensor.registers[0x38] == 0xE0);
+  }
+  for (unsigned invalid : {0U, 65U, 257U}) {
+    Bus sensor;
+    assert(!m.prepare(&sensor, invalid));
+    assert(sensor.registers[0x38] == 0);
   }
   b.who=0;
   assert(!m.configure(&b));
   b.fail=true;
-  assert(!m.prepare(&b));
+  assert(!m.prepare(&b, 8));
   m.sample(0,still);
   assert(!m.poll(&b,100) && !m.valid());
   puts("Stillness tests passed");
