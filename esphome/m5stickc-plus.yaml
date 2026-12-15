@@ -15,7 +15,26 @@
 #     Plugging USB back in turns it on again (AXP192 power-on on input insertion).
 # Keep it on USB power: the 120 mAh battery only lasts a few hours.
 
+deep_sleep:
+  id: parked_sleep
+  wakeup_pin:
+    number: GPIO35
+    inverted: true
+  esp32_ext1_wakeup:
+    pins:
+      - number: GPIO39
+        allow_other_uses: true
+    mode: ALL_LOW
+
 globals:
+  - id: motion_monitor
+    type: s3xy_motion::Monitor
+  - id: imu_ok
+    type: bool
+    initial_value: "false"
+  - id: skip_usb_edge
+    type: bool
+    initial_value: "false"
   # Set once USB power has been seen since boot. Auto power-off only acts after that,
   # so a wrong power reading can never switch the device off in a loop.
   - id: usb_power_seen
@@ -30,6 +49,15 @@ globals:
     initial_value: "0"
 
 interval:
+  - interval: 100ms
+    then:
+      - lambda: |-
+          if (!id(imu_ok) || !id(sleep_when_still).state || id(park_device).is_running()) return;
+          if (!id(motion_monitor).poll(id(bus_i2c), millis())) return;
+          if (!id(external_power).has_state() || id(battery_shutdown).is_running() ||
+              id(press_single).is_running() || id(press_double).is_running() ||
+              id(press_long).is_running() || id(front_button).state || id(side_button).state) return;
+          id(park_device).execute();
   - interval: 1s
     then:
       - lambda: |-
@@ -49,6 +77,7 @@ interval:
           const bool usb = (status & 0xA0) != 0;
           if (!id(external_power).has_state() || id(external_power).state != usb)
             id(external_power).publish_state(usb);
+          id(skip_usb_edge) = false;
 
 packages:
   s3xy: !include s3xy-button.yaml
@@ -74,6 +103,18 @@ esphome:
             const uint8_t adc_on[2] = {adc_reg, static_cast<uint8_t>(adc_enabled | 0xC0)};
             id(bus_i2c)->write(axp, adc_on, 2);
           }
+  - priority: 800
+    then:
+      - lambda: |-
+          if (deep_sleep::woke_from_deep_sleep()) {
+            uint8_t reg = 0x44, events = 0;
+            const bool ok = id(bus_i2c)->write_readv(0x34, &reg, 1, &events, 1) == i2c::ERROR_OK;
+            id(skip_usb_edge) = !ok || !(events & 0x48);
+            id(usb_power_seen) = ok && (events & 0x24);
+            ESP_LOGI("s3xy", "Resume from stillness sleep, AXP IRQ1 0x%02X", events);
+          }
+          id(imu_ok) = id(motion_monitor).configure(id(bus_i2c));
+          if (!id(imu_ok)) ESP_LOGW("s3xy", "MPU6886 unavailable, stillness sleep disabled");
     # Start the screen timeout once restored values (timeout number) are loaded
   - priority: -100
     then:
@@ -226,13 +267,19 @@ display:
       indicator(121, "HA", ha_ok ? mint : red);
       // Show the local TX result even if the car is out of Wi-Fi range.
       const bool recent = id(usb_attempt_ms) && uint32_t(millis() - id(usb_attempt_ms)) < 6000U;
-      if (id(usb_press_pending)) {
+      if (id(usb_press_pending) && (!id(motion_monitor).valid() ||
+          id(motion_monitor).seconds_left(millis()) > 570)) {
         it.print(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, "TX WAIT");
       } else if (recent && id(external_power).state) {
         const bool ok = id(s3xy_link)->usb_sent();
         const bool busy = id(s3xy_link)->usb_sending();
         it.print(230, 120, id(font_small), busy ? amber : ok ? mint : red, TextAlign::CENTER_RIGHT,
                  busy ? "TX ..." : ok ? "TX 4/4" : "TX FAIL");
+      } else if (id(sleep_when_still).state && id(motion_monitor).valid() &&
+                 id(motion_monitor).seconds_left(millis()) < 595 && !shutdown) {
+        const unsigned left_idle = id(motion_monitor).seconds_left(millis());
+        it.printf(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT,
+                  "Z %u:%02u", left_idle / 60, left_idle % 60);
       } else {
         it.print(230, 120, id(font_small), muted, TextAlign::CENTER_RIGHT, "v${s3xy_firmware_version}");
       }
@@ -277,7 +324,7 @@ binary_sensor:
       - script.stop: battery_shutdown
       - if:
           condition:
-            switch.is_on: press_on_usb_power
+            lambda: return id(press_on_usb_power).state && !id(skip_usb_edge);
           then:
             - script.execute: usb_start_press
       - script.execute: screen_wake
@@ -295,6 +342,7 @@ binary_sensor:
     id: side_button
     pin:
       number: GPIO39
+      allow_other_uses: true
       inverted: true
     filters:
       - delayed_on_off: 20ms
@@ -316,7 +364,46 @@ text_sensor:
       if (id(usb_press_status).state == status) return {};
       return {std::string(status)};
 
+sensor:
+  - platform: template
+    name: Stillness sleep remaining
+    entity_category: diagnostic
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: |-
+      if (!id(sleep_when_still).state || !id(motion_monitor).valid()) return NAN;
+      return float(id(motion_monitor).seconds_left(millis()));
+
 script:
+  - id: park_device
+    mode: single
+    then:
+      - logger.log: "Stationary for 10 minutes, preparing deep sleep"
+      - if:
+          condition:
+            lambda: return id(motion_monitor).prepare(id(bus_i2c));
+          then:
+            - delay: 250ms
+            - if:
+                condition:
+                  lambda: |-
+                    uint8_t reg = 0, power = 0;
+                    return id(sleep_when_still).state && !id(battery_shutdown).is_running() &&
+                        id(bus_i2c)->write_readv(0x34, &reg, 1, &power, 1) == i2c::ERROR_OK &&
+                        bool(power & 0xA0) == id(external_power).state &&
+                        id(motion_monitor).poll(id(bus_i2c), millis()) &&
+                        id(motion_monitor).clear_motion_irq(id(bus_i2c));
+                then:
+                  - script.stop: auto_press_loop
+                  - script.stop: usb_start_press
+                  - output.turn_off: red_led
+                  - script.execute: screen_sleep
+                  - deep_sleep.enter: parked_sleep
+      # Reaching here means wake setup failed or the power state changed.
+      - lambda: |-
+          ESP_LOGW("s3xy", "Sleep cancelled, resetting the motion timer");
+          id(imu_ok) = id(motion_monitor).configure(id(bus_i2c));
   # Only an actual USB rising edge (or first reading at boot) arms this script.
   # Do not fire again on a Bluetooth reconnect during the same power session.
   - id: usb_start_press
@@ -415,6 +502,17 @@ script:
                 id(bus_i2c)->write(0x34, data, 2);
 
 switch:
+  - platform: template
+    id: sleep_when_still
+    name: Sleep when stationary
+    icon: mdi:sleep
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - lambda: |-
+          id(motion_monitor).reset();
+          global_preferences->sync();
   - platform: template
     id: press_on_usb_power
     name: Press on USB power

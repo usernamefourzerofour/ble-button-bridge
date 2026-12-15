@@ -68,6 +68,14 @@ With **Press on USB power** enabled, the device waits for three seconds of stabl
 
 The result replaces the firmware version for six seconds on the active screen. **USB press status** in Home Assistant shows the result after that while USB stays connected.
 
+## Sleep when stationary (M5StickC Plus)
+
+**Sleep when stationary** is on by default and saved locally. Ten minutes of quiet MPU6886 readings put the ESP32 into deep sleep even with USB power. The device stops sending presses and disconnects from Wi-Fi and BLE. The power controller and motion sensor stay powered. The shorter battery shutdown timer still takes priority when USB is removed.
+
+At 10 Hz, an acceleration change of at least 0.018 g relative to a slow three-axis average resets the timer. Missing or invalid data cannot count as stillness. Check **Stillness sleep remaining** in HA or the amber **Z m:ss** on the active screen. This detects motion of the device, not vehicle speed or Park. Smooth travel or vibration can cause false results. Disable the switch for bench testing or uninterrupted stationary use.
+
+Wake by moving the unit or pressing side button B. A motion or button wake with uninterrupted USB power should not send a new USB press. Auto press resumes from a fresh interval if enabled. A true USB insertion still uses the saved startup option. Wake the device before an OTA update.
+
 ## M5StickC Plus screen
 The screen turns off after **Screen timeout** seconds (number, default 30, 0 = always on). Only the backlight turns off; BLE, Wi-Fi, HA and auto press keep running. The side button (B, G39) wakes it without sending anything to the Commander. The front button and a Commander connect or disconnect also wake it, and the front button still sends its press. The **Screen** switch shows the state and can turn it on or off from HA.
 

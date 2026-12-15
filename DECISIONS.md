@@ -67,3 +67,9 @@ Wi-Fi and API client absence are expected in the car. A reboot after 15 minutes 
 ## 2026-12-15. Allow the Commander connection to settle
 
 The previous USB press could run immediately after the subscription write, before the B6 initialization exchange. This is a hypothesis, not a confirmed hardware diagnosis. Wait three seconds from subscription or the latest initialization reply. Do not require B6 on every reconnect. Use the existing S1 packet scheduler to log local transmission results and avoid retrying an ambiguous send. Only evaluate the first USB reading after the switches have restored.
+
+## 2026-12-15. Sleep after ten minutes without detected motion
+
+M5StickC Plus uses MPU6886 acceleration changes, independent of vehicle data. Quiet constant-velocity travel and stationary vibration can mislead this estimate. Use deep sleep for inactivity even with USB attached. Use GPIO35 (shared active-low open-drain MPU and AXP IRQ) plus GPIO39 (side button B). Suppress the synthetic USB rising edge on deep sleep resume unless the PMU recorded an insertion. Motion wake is a design default, not a confirmed hardware result. The ordinary unplug shutdown timer has priority.
+
+References: [board schematic](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/669/k016-p-StickC-Plus-sche.pdf), [MPU6886 section 5.1](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/MPU-6886-000193%2Bv1.1_GHIC_en.pdf), [AXP192 IRQ registers](https://dl.linux-sunxi.org/AXP/AXP192%20Datasheet%20v1.13.pdf).
