@@ -2,6 +2,12 @@
 
 Trigger a Commander button from Home Assistant using an M5StickC Plus running ESPHome. The M5Stick talks to the Commander over Bluetooth. It can also press once at power-up or repeat a press every 30 minutes, even away from home Wi-Fi.
 
+## Why I built this
+
+I wanted to trigger a button press from Home Assistant and automate a few things, like pressing once when the Commander is ready after power-up or repeating a press at a set interval.
+
+This project isn't meant to replace buying the official [S3XY Buttons](https://www.enhauto.com/pages/buttons). I wholeheartedly recommend them. Enhance Auto makes fantastic hardware, and I think the people behind it deserve to be paid for their work.
+
 ## Set up the M5StickC Plus in Home Assistant
 
 1. Open **ESPHome Device Builder** (2026.11 or newer) in Home Assistant. Select **Edit** on your M5StickC Plus. For a new device, choose **New Device** first.
@@ -31,12 +37,6 @@ packages:
 To test startup, enable **Press on USB power**, unplug USB, wait for the device to power off and reconnect it. Watch the bottom right corner for **TX WAIT**, a 10-second countdown once connected, then **TX DONE**. Check the actual response in the car. TX DONE only confirms that the local script finished.
 
 See [settings and troubleshooting](esphome/README.md) for Auto press, sleep, display indicators and updates.
-
-## Why I built this
-
-I wanted to trigger a button press from Home Assistant and automate a few things, like pressing once when the Commander is ready after power-up or repeating a press at a set interval.
-
-This project isn't meant to replace buying the official [S3XY Buttons](https://www.enhauto.com/pages/buttons). I wholeheartedly recommend them. Enhance Auto makes fantastic hardware, and I think the people behind it deserve to be paid for their work.
 
 ## Credits
 
