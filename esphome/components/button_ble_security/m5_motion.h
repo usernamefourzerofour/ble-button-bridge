@@ -65,9 +65,17 @@ class Monitor {
     if (!put(bus,0x34,0x40,0) || !put(bus,0x34,0x41,0) || !put(bus,0x34,0x42,0) ||
         !put(bus,0x34,0x43,0) || !put(bus,0x34,0x4A,0) ||
         !put(bus,0x34,0x44,0xFF) || !put(bus,0x34,0x40,0x6C)) return false;
-    // MPU6886 datasheet section 5.1. Latched active-low WOM, 25 Hz, all axes.
-    return put(bus,0x68,0x1D,1) && put(bus,0x68,0x1F,8) && put(bus,0x68,0x20,8) &&
-           put(bus,0x68,0x21,8) && put(bus,0x68,0x69,0xC0) &&
+    // DS-000193 rev 1.1 register map and sections 8.20-8.22 specify 0x20-0x22.
+    // The setup summary in section 5.1 incorrectly starts at 0x1F.
+    constexpr uint8_t threshold = 8;
+    if (!put(bus,0x68,0x1D,1)) return false;
+    for (uint8_t reg = 0x20; reg <= 0x22; ++reg) {
+      uint8_t actual = 0;
+      if (!put(bus,0x68,reg,threshold) || !read(bus,0x68,reg,&actual,1) || actual != threshold)
+        return false;
+    }
+    // Latched active-low motion interrupt, 25 Hz, all axes.
+    return put(bus,0x68,0x69,0xC0) &&
            put(bus,0x68,0x19,39) && put(bus,0x68,0x38,0xE0) && put(bus,0x68,0x6B,0x21);
   }
   template<class Bus> bool clear_motion_irq(Bus *bus) {

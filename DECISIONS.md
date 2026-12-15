@@ -93,3 +93,7 @@ Use whole minutes in Home Assistant and seconds for the existing remaining-time 
 ## 2026-12-15. Check stillness before switching to wake mode
 
 Avoid comparing a wake-mode sample with a baseline obtained using a different filter and sample rate. After settling, clear the interrupt latch and check for a new wake event over 120 ms. Preserve USB and button checks. The old log confirmed cancellation but could not identify the failing condition.
+
+## 2026-12-15. Configure all three wake thresholds
+
+Use the [MPU6886 register map and sections 8.20–8.22](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/MPU-6886-000193%2Bv1.1_GHIC_en.pdf#page=39) for the per-axis thresholds (0x20 through 0x22). Section 5.1 gives a conflicting starting address. Read each threshold back before arming the motion interrupt. Keep the existing threshold value of 8 and the normal stillness detection unchanged.

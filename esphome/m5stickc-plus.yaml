@@ -446,7 +446,11 @@ script:
                           reg = 0x3A;
                           if (id(bus_i2c)->write_readv(0x68, &reg, 1, &irq, 1) != i2c::ERROR_OK)
                             return cancel("motion interrupt read failed");
-                          if (irq & 0xE0) return cancel("new motion interrupt");
+                          if (irq & 0xE0) {
+                            ESP_LOGW("bridge", "Sleep cancelled: new motion interrupt (X=%d Y=%d Z=%d)",
+                                     !!(irq & 0x80), !!(irq & 0x40), !!(irq & 0x20));
+                            return false;
+                          }
                           ESP_LOGI("bridge", "Sleep checks passed, entering deep sleep");
                           return true;
                       then:

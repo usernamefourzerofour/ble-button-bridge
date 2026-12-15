@@ -9,12 +9,20 @@ using bridge_motion::Monitor;
 struct Bus {
   bool fail{false};
   uint8_t who{0x19};
+  uint8_t registers[256]{};
+  uint8_t mismatch{0};
   int write_readv(uint8_t, const uint8_t *reg, unsigned, uint8_t *out, unsigned) {
     if (fail) return 1;
-    if (*reg == 0x75) *out = who;
+    *out = *reg == 0x75 ? who : registers[*reg];
+    if (*reg == mismatch) *out ^= 1;
     return 0;
   }
-  int write(uint8_t, const uint8_t *, unsigned) { return fail ? 1 : 0; }
+  int write(uint8_t addr, const uint8_t *data, unsigned len) {
+    if (fail) return 1;
+    assert(len == 2);
+    if (addr == 0x68) registers[data[0]] = data[1];
+    return 0;
+  }
 };
 
 int main() {
@@ -59,6 +67,15 @@ int main() {
   assert(m.timeout_seconds()==60);
   Bus b;
   assert(m.configure(&b));
+  assert(m.prepare(&b));
+  assert(b.registers[0x1F] == 0);
+  for (uint8_t axis : {0x20, 0x21, 0x22}) {
+    assert(b.registers[axis] == 8);
+    Bus faulty;
+    faulty.mismatch = axis;
+    assert(!m.prepare(&faulty));
+    assert(faulty.registers[0x38] == 0);  // Do not arm with an unverified axis.
+  }
   b.who=0;
   assert(!m.configure(&b));
   b.fail=true;

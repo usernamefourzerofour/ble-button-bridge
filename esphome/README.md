@@ -64,7 +64,7 @@ Bluetooth and Auto press run locally. The package does not start a Wi-Fi hotspot
 
 At 10 Hz, an acceleration change of at least 0.018 g relative to a slow three-axis average resets the timer. Missing or invalid data cannot count as stillness. Check **Stillness sleep remaining** in HA or the amber **Z m:ss** on the active screen. This detects motion of the device, not vehicle speed or Park. Smooth travel or vibration can cause false results. Disable the switch for bench testing or uninterrupted stationary use.
 
-If the countdown keeps restarting, watch **Logs** in ESPHome Device Builder. In 0.1.25, look for `Sleep cancelled:` followed by the reason, or `Sleep checks passed` followed by `Beginning sleep`. During deep sleep the device stops sending updates. Confirm that it stays asleep before testing wake-up.
+If the countdown keeps restarting, watch **Logs** in ESPHome Device Builder. Look for `Sleep cancelled:` followed by the reason, or `Sleep checks passed` followed by `Beginning sleep`. Starting with 0.1.26, a new motion interrupt reports X, Y and Z flags. A value of 1 identifies an axis that triggered the interrupt. During deep sleep the device stops sending updates. Confirm that it stays asleep before testing wake-up.
 
 Wake by moving the unit or pressing side button B. A motion or button wake with uninterrupted USB power should not send a new USB press. Auto press resumes from a fresh interval if enabled. A true USB insertion still uses the saved startup option. Wake the device before an OTA update.
 
