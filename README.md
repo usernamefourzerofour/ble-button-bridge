@@ -38,6 +38,10 @@ To test startup, enable **Press on USB power**, unplug USB, wait for the device 
 
 See [settings and troubleshooting](esphome/README.md) for Auto press, sleep, display indicators and updates.
 
+## Optional vibration logging
+
+Enable **Vibration logging** on the M5StickC Plus device in Home Assistant. The bridge records three-axis acceleration on USB power and transfers retained clips and statistics to **Vibration archive** when connected. The feature is off by default. See the [one-minute setup and CSV guide](analysis/README.md) and [offline viewer](analysis/vibration.html). This experimental feature helps compare trips and cannot diagnose a vehicle fault on its own.
+
 ## Credits
 
 This bridge builds on [Beat-YT/s3xy-virtual-button](https://github.com/Beat-YT/s3xy-virtual-button). Thank you, Beat, for figuring out how the button communicates over Bluetooth and sharing your ESP32 implementation under the [MIT license](LICENSE).

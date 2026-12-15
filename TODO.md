@@ -1,5 +1,9 @@
 # Open work
 
+## Verify vibration logging (0.1.29)
+
+Follow the [first test](analysis/README.md#first-test) on USB. Check RMS at rest, clip orientation, FIFO errors and stable USB startup presses. Disconnect Wi-Fi during recording, restore it, export Vibration archive from History and verify that the viewer reports complete records. Test a power cycle, a stationary sleep and a replay. Compare several drives using the same rigid mount before interpreting changes.
+
 Check that 0.1.22 survives a USB power cycle after installation. Keep power connected for 90 seconds for the baseline. Separately test a fresh OTA installation with a normal timed shutdown before 60 seconds. Check logs for rollback and verify Commander pairing. Repeat the USB startup test below.
 
 ## Test wake threshold (0.1.28)

@@ -105,3 +105,7 @@ Capture the ESP32 wake source, AXP192 power events and MPU6886 motion flags at b
 ## 2026-12-15. Tune wake sensitivity separately from stillness
 
 The X-axis flag after sleep warrants a controlled threshold test. Keep all axes active and leave the awake motion algorithm unchanged. Use a raw range of 1–64 for tuning, with 16 as a trial default and 8 available to reproduce the previous behavior.
+
+## 2026-12-15. Opt-in vibration logging
+
+Use the existing MPU6886 configuration and read its accelerometer FIFO in bursts. Aggregate active windows and retain one high-peak clip per block. Limit persistent records to 32 without changing the partition table. Keep the native API and Home Assistant History workflow. Delivery is best effort, with replay and checksum verification. The local analyzer is a statistical comparison tool. Speed and wheel order are unavailable. No cloud analysis or automatic vehicle actions are attached to the measurements.

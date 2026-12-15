@@ -20,6 +20,10 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 
 With both press switches enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first 30-minute interval expires. Turn it off for a stationary Auto press test.
 
+## Vibration logging
+
+Firmware 0.1.29 adds **Vibration logging** under Configuration. It is off by default. Enable it on USB power and select **Save vibration sample** for a test clip. Use the [recording and CSV guide](../analysis/README.md) to review offline trips in Home Assistant and export data for analysis.
+
 ## Reading the screen
 
 ![Simulated M5StickC Plus screens](display-preview.png)

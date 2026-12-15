@@ -26,7 +26,14 @@ deep_sleep:
         allow_other_uses: true
     mode: ALL_LOW
 
+time:
+  - platform: homeassistant
+    id: ride_clock
+    timezone: UTC
+
 globals:
+  - id: ride
+    type: vibration::RideLog
   - id: boot_report
     type: std::string
   - id: motion_monitor
@@ -54,6 +61,23 @@ globals:
     initial_value: "0"
 
 interval:
+  - interval: 50ms
+    then:
+      - lambda: |-
+          if (!id(vibration_logging).state || !id(imu_ok) || !id(external_power).state ||
+              id(park_device).is_running() || id(battery_shutdown).is_running()) {
+            id(ride).stop(id(bus_i2c));
+            return;
+          }
+          const auto epoch = id(ride_clock).timestamp_now();
+          id(ride).tick(id(bus_i2c), millis(), epoch > 1609459200 ? uint32_t(epoch) : 0U);
+  - interval: 1s
+    then:
+      - lambda: |-
+          bool connected = id(vibration_logging).state && api::global_api_server &&
+              api::global_api_server->is_connected_with_state_subscription();
+          auto row = id(ride).next(connected);
+          if (!row.empty()) id(vibration_archive).publish_state(row);
   - interval: 100ms
     then:
       - lambda: |-
@@ -62,6 +86,7 @@ interval:
           if (!id(external_power).has_state() || id(battery_shutdown).is_running() ||
               id(press_single).is_running() || id(press_double).is_running() ||
               id(press_long).is_running() || id(bridge_link)->usb_sending() || id(front_button).state || id(side_button).state) return;
+          id(ride).stop(id(bus_i2c));
           id(park_device).execute();
   - interval: 1s
     then:
@@ -94,6 +119,10 @@ packages:
   bridge: !include ble-button.yaml
 
 esphome:
+  on_shutdown:
+    - priority: 700
+      then:
+        - lambda: id(ride).stop(id(bus_i2c));
   on_boot:
     # After the I2C bus (1000), before the display (600)
   - priority: 900
@@ -392,7 +421,33 @@ binary_sensor:
     on_press:
       - script.execute: screen_wake
 
+button:
+  - platform: template
+    name: Save vibration sample
+    icon: mdi:waveform
+    on_press:
+      - lambda: id(ride).capture(id(bus_i2c));
+  - platform: template
+    name: Replay vibration archive
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (id(vibration_logging).state) id(ride).replay();
+
 text_sensor:
+  - platform: template
+    id: vibration_archive
+    name: Vibration archive
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    name: Vibration logger
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: |-
+      if (!id(vibration_logging).state) return {"Off"};
+      if (!id(imu_ok)) return {"IMU unavailable"};
+      return {id(ride).status()};
   - platform: template
     name: Last wake reason
     id: last_wake_reason
@@ -414,6 +469,36 @@ text_sensor:
       return {std::string(status)};
 
 sensor:
+  - platform: template
+    name: Vibration dominant frequency
+    accuracy_decimals: 2
+    unit_of_measurement: "Hz"
+    update_interval: 10s
+    lambda: |-
+      if (!id(vibration_logging).state || !id(external_power).state || !id(imu_ok)) return NAN;
+      return id(ride).hz();
+  - platform: template
+    name: Vibration peak
+    accuracy_decimals: 2
+    unit_of_measurement: "mg"
+    update_interval: 10s
+    lambda: |-
+      if (!id(vibration_logging).state || !id(external_power).state || !id(imu_ok)) return NAN;
+      return id(ride).peak();
+  - platform: template
+    name: Vibration RMS
+    accuracy_decimals: 2
+    unit_of_measurement: "mg"
+    update_interval: 10s
+    lambda: |-
+      if (!id(vibration_logging).state || !id(external_power).state || !id(imu_ok)) return NAN;
+      return id(ride).rms();
+  - platform: template
+    name: Vibration pending
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return float(id(ride).pending());
   - platform: template
     name: Stillness sleep remaining
     entity_category: diagnostic
@@ -615,6 +700,7 @@ script:
                 if ((power & 0xA0) || !id(power_off_on_battery).state) return;
                 // The PMIC cuts power directly. Let ESPHome confirm a healthy OTA boot
                 // even if its normal one-minute validation window has not elapsed.
+                id(ride).stop(id(bus_i2c));
                 App.run_safe_shutdown_hooks();
                 global_preferences->sync();
                 const uint8_t data[2] = {reg, static_cast<uint8_t>(value | 0x80)};
@@ -624,6 +710,16 @@ script:
                 }
 
 switch:
+  - platform: template
+    id: vibration_logging
+    name: Vibration logging
+    icon: mdi:waveform
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - delay: 150ms
+      - lambda: global_preferences->sync();
   - platform: template
     id: sleep_when_still
     name: Sleep when stationary
