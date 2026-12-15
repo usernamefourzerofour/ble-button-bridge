@@ -63,3 +63,7 @@ A saved template number takes priority over initial_value. Apply 1800 seconds on
 ## 2026-12-14. Keep the device running offline
 
 Wi-Fi and API client absence are expected in the car. A reboot after 15 minutes could repeat the USB press and reset the 30-minute schedule. Disable both reboot timers. Do not define an AP. If Device Builder adds a standard fallback AP locally, set its automatic timeout to zero before Wi-Fi setup.
+
+## 2026-12-15. Allow the Commander connection to settle
+
+The previous USB press could run immediately after the subscription write, before the B6 initialization exchange. This is a hypothesis, not a confirmed hardware diagnosis. Wait three seconds from subscription or the latest initialization reply. Do not require B6 on every reconnect. Use the existing S1 packet scheduler to log local transmission results and avoid retrying an ambiguous send. Only evaluate the first USB reading after the switches have restored.

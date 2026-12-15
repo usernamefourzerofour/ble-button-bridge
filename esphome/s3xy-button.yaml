@@ -53,7 +53,7 @@ api:
   reboot_timeout: 0s
 
 substitutions:
-  s3xy_firmware_version: "0.1.17"
+  s3xy_firmware_version: "0.1.18"
   s3xy_button_id: SABRINASNS
 
 external_components:

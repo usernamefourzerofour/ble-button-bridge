@@ -21,6 +21,9 @@ globals:
   - id: usb_power_seen
     type: bool
     initial_value: "false"
+  - id: usb_attempt_ms
+    type: uint32_t
+    initial_value: "0"
   # millis() when the battery power-off happens (for the display countdown)
   - id: shutdown_at_ms
     type: uint32_t
@@ -30,6 +33,8 @@ interval:
   - interval: 1s
     then:
       - lambda: |-
+          // Do not consume the first USB edge until both switches are restored.
+          if (!id(press_controls_ready)) return;
           // AXP192 register 0x00: bit 7 = ACIN present, bit 5 = VBUS present.
           // Which one the USB-C port feeds is unverified, so either counts as USB power.
           const uint8_t reg = 0x00;
@@ -219,7 +224,18 @@ display:
       indicator(13, "CMD", ready ? mint : linking ? amber : red);
       indicator(66, "Wi-Fi", wifi_ok ? mint : red);
       indicator(121, "HA", ha_ok ? mint : red);
-      it.print(230, 120, id(font_small), muted, TextAlign::CENTER_RIGHT, "v${s3xy_firmware_version}");
+      // Show the local TX result even if the car is out of Wi-Fi range.
+      const bool recent = id(usb_attempt_ms) && uint32_t(millis() - id(usb_attempt_ms)) < 6000U;
+      if (id(usb_press_pending)) {
+        it.print(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, "TX WAIT");
+      } else if (recent && id(external_power).state) {
+        const bool ok = id(s3xy_link)->usb_sent();
+        const bool busy = id(s3xy_link)->usb_sending();
+        it.print(230, 120, id(font_small), busy ? amber : ok ? mint : red, TextAlign::CENTER_RIGHT,
+                 busy ? "TX ..." : ok ? "TX 4/4" : "TX FAIL");
+      } else {
+        it.print(230, 120, id(font_small), muted, TextAlign::CENTER_RIGHT, "v${s3xy_firmware_version}");
+      }
 
 output:
   - platform: gpio
@@ -285,21 +301,39 @@ binary_sensor:
     on_press:
       - script.execute: screen_wake
 
+text_sensor:
+  - platform: template
+    name: USB press status
+    id: usb_press_status
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: |-
+      const char *status = !id(press_on_usb_power).state ? "Disabled"
+          : !id(external_power).has_state() ? "Checking power"
+          : !id(external_power).state ? "No USB"
+          : !id(usb_press_pending) ? id(s3xy_link)->usb_result()
+          : id(s3xy_link)->subscribed() ? "Waiting for stable BLE" : "Waiting for Commander";
+      if (id(usb_press_status).state == status) return {};
+      return {std::string(status)};
+
 script:
   # Only an actual USB rising edge (or first reading at boot) arms this script.
   # Do not fire again on a Bluetooth reconnect during the same power session.
   - id: usb_start_press
     mode: restart
     then:
+      - logger.log: "USB startup press armed, waiting for stable Commander connection"
       - lambda: id(usb_press_pending) = true;
       - wait_until:
           condition:
             lambda: |-
-              return id(s3xy_link)->idle_for_press() && !id(press_single).is_running()
+              return id(s3xy_link)->usb_ready() && !id(press_single).is_running()
                   && !id(press_double).is_running() && !id(press_long).is_running();
       - lambda: id(usb_press_pending) = false;
-      - logger.log: "USB power: Commander ready, sending one single press"
-      - script.execute: press_single
+      # Never replay a partial send. The Commander may already have acted.
+      - lambda: |-
+          id(usb_attempt_ms) = millis();
+          id(s3xy_link)->send_usb_press();
       - if:
           condition:
             switch.is_on: auto_press

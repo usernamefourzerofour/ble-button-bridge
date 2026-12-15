@@ -1,8 +1,10 @@
 # Project status
 
-Updated 2026-12-14. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and S3XY Commander. The ESPHome variant uses the native Home Assistant API. The Linux/BlueZ MQTT add-on remains an alternative, with its earlier test history in [CLAUDE.md](CLAUDE.md).
+Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and S3XY Commander. The ESPHome variant uses the native Home Assistant API. The Linux/BlueZ MQTT add-on remains an alternative, with its earlier test history in [CLAUDE.md](CLAUDE.md).
 
 ## Ready for hardware test
+
+Firmware **0.1.18** investigates a missed boot press reported by the owner on 2026-12-15. The installed firmware and ESPHome versions were not confirmed. No log establishes whether the press was queued, transmitted or acted upon. The M5StickC Plus example compiled with ESPHome 2026.11.3. A host test covered late initialization, the three-second gate, interrupted sends, TX errors, timer wrap and the existing diagnostic sequences. Vehicle verification remains open.
 
 Firmware **0.1.17** disables both network reboot timers and automatic fallback hotspot startup. ESPHome 2026.11.3 compiled the M5StickC Plus example. Offline operation in the vehicle still needs verification.
 

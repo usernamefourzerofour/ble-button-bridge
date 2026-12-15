@@ -1,5 +1,9 @@
 # Open work
 
+## Verify the USB press on 0.1.18
+
+Park the car and assign a harmless visible action to single press. With Press on USB power enabled and Auto press off, boot on USB. Expect TX WAIT, then TX 4/4 after three seconds of stable subscription, and exactly one vehicle action. Check USB press status in HA and compare with manual Press. Reconnect BLE alone and confirm no replay. Test again with Auto press enabled. Record both firmware versions and the observed action.
+
 ## Verify offline use (0.1.17)
 
 With the vehicle parked, USB power stable and a harmless action selected, keep Wi-Fi unavailable for over 30 minutes. Confirm no fallback SSID appears, no extra startup press occurs around 15 minutes, and the scheduled press runs at 1800 seconds with the Commander ready. Repeat with Wi-Fi available but no API clients. Restore connectivity and check HA reconnects without a restart.
@@ -19,7 +23,7 @@ The 0.1.4 baseline sent `C1 02` and `C3 01` alone, as in the reference sketch, a
 
 Confirm the first boot sets 1800 seconds before testing a shorter interval. Confirm the shorter interval survives a second boot. Restore 1800 seconds after testing.
 
-Use a parked vehicle and a harmless action. Set a 10 s interval. Test all four combinations of Auto press and Press on USB power across full power loss. Check the saved switches. With USB press enabled, let the Commander subscribe after 25 s. Expect one single press, then a full 10 s before the selected gesture if Auto press is on. Reconnect BLE alone and verify no extra single. Unplug before subscription or turn the USB option off while waiting and check cancellation. With USB press disabled and Auto press restored on, check only the regular interval. Also check a battery-only start and USB reinsertion before shutdown.
+Use a parked vehicle and a harmless action. Set a 10 s interval. Test all four combinations of Auto press and Press on USB power across full power loss. Check the saved switches. With USB press enabled, let the Commander subscribe after 25 s. Expect one single press after the settling period, then a full 10 s before the selected gesture if Auto press is on. Reconnect BLE alone and verify no extra single. Unplug before subscription or turn the USB option off while waiting and check cancellation. With USB press disabled and Auto press restored on, check only the regular interval. Also check a battery-only start and USB reinsertion before shutdown.
 
 ## 3. Check the screen timeout (0.1.8)
 

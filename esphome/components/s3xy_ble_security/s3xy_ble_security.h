@@ -86,6 +86,8 @@ class S3XYBLESecurity : public Component {
       case ESP_GATTS_WRITE_EVT: {
         const auto &write = param->write;
         if (this->link_allowed_ && write.handle == this->cccd_handle_ && write.len == 2 && !write.is_prep) {
+          if (!this->subscribed_ && (write.value[0] & 0x01))
+            this->usb_quiet_since_ = millis();
           this->subscribed_ = (write.value[0] & 0x01) != 0;
           if (this->subscribed_) {
             this->notify_client_ = write.conn_id;
@@ -154,8 +156,24 @@ class S3XYBLESecurity : public Component {
     return result == ESP_OK;
   }
 
+  // Subscription can precede B6. Bonded reconnects may omit B6 altogether.
+  bool usb_ready() const {
+    return this->idle_for_press() && !this->pending_init_ &&
+           uint32_t(millis() - this->usb_quiet_since_) >= 3000U;
+  }
+
+  bool usb_sending() const { return this->usb_tx_; }
+  bool usb_sent() const { return this->usb_result_ == USB_SENT; }
+  const char *usb_result() const { return this->usb_result_; }
+
+  void send_usb_press() {
+    this->usb_result_ = "Not sent";
+    if (this->usb_ready())
+      this->start_test(0, 10, true);  // S1 is the normal single press with TX status.
+  }
+
   // Order matches Test sequence in s3xy-button.yaml. Each word is one notification.
-  void start_test(size_t index, uint32_t gap) {
+  void start_test(size_t index, uint32_t gap, bool usb = false) {
     static constexpr Trial trials[] = {
         {"S1", 4, {0x01, 0x00, 0xC101, 0x00}},
         {"S2", 2, {0x01, 0x00}},
@@ -171,6 +189,12 @@ class S3XYBLESecurity : public Component {
     };
     if (index >= std::size(trials) || !this->ready_for_press() || this->front_button_down_)
       return;
+    this->usb_tx_ = usb;
+    if (usb) {
+      this->usb_result_ = "Sending";
+      ESP_LOGI("s3xy", "USB startup press after %lu ms of stable BLE",
+               static_cast<unsigned long>(millis() - this->usb_quiet_since_));
+    }
     this->test_ = &trials[index];
     this->test_gap_ = this->test_->fixed_gap ? this->test_->fixed_gap : gap;
     this->test_step_ = 0;
@@ -202,6 +226,11 @@ class S3XYBLESecurity : public Component {
   }
 
  private:
+  uint32_t usb_quiet_since_{0};
+  bool usb_tx_{false};
+  static constexpr char USB_SENT[] = "Sent (4/4 BLE packets)";
+  const char *usb_result_{"Idle"};
+
   struct Trial {
     const char *name;
     uint8_t count;
@@ -214,6 +243,10 @@ class S3XYBLESecurity : public Component {
 
   void stop_test_() {
     if (this->test_) {
+      if (this->usb_tx_) {
+        this->usb_result_ = "Interrupted or TX failed";
+        this->usb_tx_ = false;
+      }
       this->cancel_timeout("gesture_test");
       ESP_LOGW("s3xy", "Test %s interrupted", this->test_->name);
       this->test_ = nullptr;
@@ -225,12 +258,17 @@ class S3XYBLESecurity : public Component {
       return;
     const auto word = this->test_->packets[this->test_step_++];
     const auto low = static_cast<uint8_t>(word);
+    const char *label = this->usb_tx_ ? "USB startup" : this->test_->name;
     const bool ok = word <= 0xFF
-        ? this->send_gesture_packet(this->test_->name, {low})
-        : this->send_gesture_packet(this->test_->name, {static_cast<uint8_t>(word >> 8), low});
+        ? this->send_gesture_packet(label, {low})
+        : this->send_gesture_packet(label, {static_cast<uint8_t>(word >> 8), low});
     if (!ok) {
       this->stop_test_();
     } else if (this->test_step_ == this->test_->count) {
+      if (this->usb_tx_) {
+        this->usb_result_ = USB_SENT;
+        this->usb_tx_ = false;
+      }
       this->test_ = nullptr;
     } else {
       this->set_timeout("gesture_test", this->test_gap_, [this]() { this->next_packet_(); });
@@ -308,6 +346,7 @@ class S3XYBLESecurity : public Component {
       this->notify_->set_value({0xC7, 0x00, 0x01});
       this->notify_->notify();
       this->pending_init_ = false;
+      this->usb_quiet_since_ = millis();
       ESP_LOGI("s3xy", "Sent Commander initialization reply");
     }
     if (this->pending_rename_) {
