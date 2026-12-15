@@ -1,5 +1,7 @@
 # Open work
 
+Check the LINK header and existing Commander pairing on 0.1.21. Repeat the USB startup test below.
+
 ## Verify stillness sleep (0.1.19)
 
 With USB attached, Auto press off and a harmless action selected, leave the device stationary. Check the HA countdown, then move it just before ten minutes and verify the timer resets. After ten uninterrupted minutes verify the screen, BLE and Wi-Fi turn off. Test motion and side button B separately. Check that neither produces a USB startup press. Check removal of USB during sleep, the existing shutdown delay and subsequent USB insertion. Check a normal drive for false sleep and a parked car for false wakeups. Record hardware and ESPHome versions.
@@ -21,7 +23,7 @@ Regular HA candidates implemented in firmware 0.1.6. Build and hardware result p
 - Double press: `01 → 00 → 01 → 00 → C1 02 → 00`. The five gaps are 100, 150, 100, 10 and 10 ms. Expect six `Double press TX` log lines.
 - Long press: `01 → C3 01 → 00`. The gaps are 1000 and 10 ms. Expect three `Long press TX` log lines.
 
-The 0.1.4 baseline sent `C1 02` and `C3 01` alone, as in the reference sketch, and the double-press action did not run. 0.1.6 copies the structure of the working single press (`01 → 00 → C1 01 → 00`), including the closing `00`. A local successful return shows acceptance for transmission. The action in the vehicle is the acceptance check. If a candidate fails, compare with a known-good physical S3XY Button or equivalent verified reference trace before settling on a packet sequence.
+The 0.1.4 baseline sent `C1 02` and `C3 01` alone, as in the reference sketch, and the double-press action did not run. 0.1.6 copies the structure of the working single press (`01 → 00 → C1 01 → 00`), including the closing `00`. A local successful return shows acceptance for transmission. The action in the vehicle is the acceptance check. If a candidate fails, compare with a known-good physical LINK Button or equivalent verified reference trace before settling on a packet sequence.
 
 ## 2. Verify saved Auto press and USB insertion (0.1.16)
 

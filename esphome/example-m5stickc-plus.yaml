@@ -3,8 +3,8 @@
 # "packages" block at the bottom.
 
 esphome:
-  name: s3xy-button
-  friendly_name: S3XY virtual button
+  name: ble-button
+  friendly_name: BLE Button Bridge
 
 esp32:
   board: m5stick-c
@@ -25,4 +25,4 @@ wifi:
   password: !secret wifi_password
 
 packages:
-  s3xy: github://usernamefourzerofour/s3xy-ha-bridge/esphome/m5stickc-plus.yaml@main
+  bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/m5stickc-plus.yaml@main

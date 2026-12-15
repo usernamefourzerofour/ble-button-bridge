@@ -1,7 +1,7 @@
-name: S3XY virtual button
-version: "0.3.0"
-slug: s3xy_button
-description: Control an S3XY Commander from Home Assistant via a virtual Bluetooth button (ENH_BTN)
+name: BLE Button Bridge
+version: "0.4.0"
+slug: ble_button
+description: Control a Commander from Home Assistant via a virtual Bluetooth button (ENH_BTN)
 url: https://github.com/usernamefourzerofour/s3xy-ha-bridge
 arch:
   - aarch64

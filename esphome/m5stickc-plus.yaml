@@ -1,11 +1,11 @@
-# S3XY virtual button on an M5StickC Plus (ESP32-PICO-D4) (package)
+# BLE Button Bridge on an M5StickC Plus (ESP32-PICO-D4) (package)
 #
 # Add it to the YAML that ESPHome Device Builder created for your M5StickC Plus:
 #
 #   packages:
-#     s3xy: github://usernamefourzerofour/s3xy-ha-bridge/esphome/m5stickc-plus.yaml@main
+#     bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/m5stickc-plus.yaml@main
 #
-# Includes s3xy-button.yaml and adds:
+# Includes ble-button.yaml and adds:
 #   - the red LED (G10) lights up while the Commander is connected
 #   - the big front button (M5, G37) sends button-down and button-up events
 #   - the screen turns on at power-up and shows Commander and Wi-Fi status
@@ -28,7 +28,7 @@ deep_sleep:
 
 globals:
   - id: motion_monitor
-    type: s3xy_motion::Monitor
+    type: bridge_motion::Monitor
   - id: imu_ok
     type: bool
     initial_value: "false"
@@ -73,7 +73,7 @@ interval:
           if (id(bus_i2c)->write_readv(0x34, &reg, 1, &status, 1) != i2c::ERROR_OK) return;
           static int last_status = -1;
           if (status != last_status) {
-            ESP_LOGI("s3xy", "AXP192 power status 0x%02X: ACIN %s, VBUS %s", status,
+            ESP_LOGI("bridge", "AXP192 power status 0x%02X: ACIN %s, VBUS %s", status,
                      (status & 0x80) ? "present" : "absent", (status & 0x20) ? "present" : "absent");
             last_status = status;
           }
@@ -83,13 +83,13 @@ interval:
           id(usb_resume_skipped) = usb && id(skip_usb_edge);
           id(skip_usb_edge) = false;
           id(external_power).publish_state(usb);
-          ESP_LOGI("s3xy", "USB edge: powered=%d enabled=%d resume_skip=%d", usb,
+          ESP_LOGI("bridge", "USB edge: powered=%d enabled=%d resume_skip=%d", usb,
                    id(press_on_usb_power).state, id(usb_resume_skipped));
           if (usb && id(press_on_usb_power).state && !id(usb_resume_skipped))
             id(usb_start_press).execute();
 
 packages:
-  s3xy: !include s3xy-button.yaml
+  bridge: !include ble-button.yaml
 
 esphome:
   on_boot:
@@ -120,10 +120,10 @@ esphome:
             const bool ok = id(bus_i2c)->write_readv(0x34, &reg, 1, &events, 1) == i2c::ERROR_OK;
             id(skip_usb_edge) = !ok || !(events & 0x48);
             id(usb_power_seen) = ok && (events & 0x24);
-            ESP_LOGI("s3xy", "Resume from stillness sleep, AXP IRQ1 0x%02X", events);
+            ESP_LOGI("bridge", "Resume from stillness sleep, AXP IRQ1 0x%02X", events);
           }
           id(imu_ok) = id(motion_monitor).configure(id(bus_i2c));
-          if (!id(imu_ok)) ESP_LOGW("s3xy", "MPU6886 unavailable, stillness sleep disabled");
+          if (!id(imu_ok)) ESP_LOGW("bridge", "MPU6886 unavailable, stillness sleep disabled");
     # Start the screen timeout once restored values (timeout number) are loaded
   - priority: -100
     then:
@@ -148,7 +148,7 @@ font:
     bpp: 4
     id: font_logo
     size: 21
-    glyphs: "S3XY"
+    glyphs: "LINK"
   - file: "gfonts://Roboto@700"
     bpp: 4
     id: font_small
@@ -171,7 +171,7 @@ display:
     update_interval: 1s
     lambda: |-
       if (!id(screen).state) return;  // backlight off: skip drawing and the I2C reads
-      const bool ready = id(s3xy_link)->subscribed();
+      const bool ready = id(bridge_link)->subscribed();
       const bool linking = id(commander_connected).state;
       const bool wifi_ok = wifi::global_wifi_component->is_connected();
       const bool ha_ok = api::global_api_server && api::global_api_server->is_connected();
@@ -189,7 +189,7 @@ display:
         for (int i = 0; i < 5; i++)
           it.line(x + i, 23, x + i + 6, 9, n == 0 ? Color(13, 94, 117) : n == 1 ? cyan : mint);
       }
-      it.print(39, 16, id(font_logo), white, TextAlign::CENTER_LEFT, "S3XY");
+      it.print(39, 16, id(font_logo), white, TextAlign::CENTER_LEFT, "LINK");
       it.print(142, 16, id(font_small), muted, TextAlign::CENTER_RIGHT,
                !id(external_power).has_state() ? "---" : id(external_power).state ? "USB" : "BAT");
       int percent = -1;
@@ -277,14 +277,14 @@ display:
       // Show the local TX result even if the car is out of Wi-Fi range.
       const bool recent = id(usb_attempt_ms) && uint32_t(millis() - id(usb_attempt_ms)) < 6000U;
       if (id(usb_press_pending)) {
-        const unsigned wait = id(s3xy_link)->usb_wait_seconds(unsigned(id(usb_press_delay).state));
+        const unsigned wait = id(bridge_link)->usb_wait_seconds(unsigned(id(usb_press_delay).state));
         if (ready && wait)
           it.printf(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, "TX %us", wait);
         else
           it.print(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT, ready ? "TX BUSY" : "TX WAIT");
       } else if (recent && id(external_power).state) {
-        const bool ok = id(s3xy_link)->usb_sent();
-        const bool busy = id(s3xy_link)->usb_sending();
+        const bool ok = id(bridge_link)->usb_sent();
+        const bool busy = id(bridge_link)->usb_sending();
         it.print(230, 120, id(font_small), busy ? amber : ok ? mint : red, TextAlign::CENTER_RIGHT,
                  busy ? "TX ..." : ok ? "TX DONE" : "TX FAIL");
       } else if (millis() < 15000 && !shutdown && (!id(press_on_usb_power).state ||
@@ -298,7 +298,7 @@ display:
         it.printf(230, 120, id(font_small), amber, TextAlign::CENTER_RIGHT,
                   "Z %u:%02u", left_idle / 60, left_idle % 60);
       } else {
-        it.print(230, 120, id(font_small), muted, TextAlign::CENTER_RIGHT, "v${s3xy_firmware_version}");
+        it.print(230, 120, id(font_small), muted, TextAlign::CENTER_RIGHT, "v${bridge_firmware_version}");
       }
 
 output:
@@ -325,10 +325,10 @@ binary_sensor:
     filters:
       - delayed_on_off: 20ms
     on_press:
-      - lambda: id(s3xy_link)->set_front_button(true);
+      - lambda: id(bridge_link)->set_front_button(true);
       - script.execute: screen_wake
     on_release:
-      - lambda: id(s3xy_link)->set_front_button(false);
+      - lambda: id(bridge_link)->set_front_button(false);
   - platform: template
     id: external_power
     name: USB power
@@ -372,8 +372,8 @@ text_sensor:
           : !id(external_power).has_state() ? "Checking power"
           : !id(external_power).state ? "No USB"
           : id(usb_resume_skipped) ? "Wake without new USB power"
-          : !id(usb_press_pending) ? id(s3xy_link)->usb_result()
-          : id(s3xy_link)->subscribed() ? "Waiting for stable BLE" : "Waiting for Commander";
+          : !id(usb_press_pending) ? id(bridge_link)->usb_result()
+          : id(bridge_link)->subscribed() ? "Waiting for stable BLE" : "Waiting for Commander";
       if (id(usb_press_status).state == status) return {};
       return {std::string(status)};
 
@@ -415,7 +415,7 @@ script:
                   - deep_sleep.enter: parked_sleep
       # Reaching here means wake setup failed or the power state changed.
       - lambda: |-
-          ESP_LOGW("s3xy", "Sleep cancelled, resetting the motion timer");
+          ESP_LOGW("bridge", "Sleep cancelled, resetting the motion timer");
           id(imu_ok) = id(motion_monitor).configure(id(bus_i2c));
   # Only an actual USB rising edge (or first reading at boot) arms this script.
   # Do not fire again on a Bluetooth reconnect during the same power session.
@@ -425,18 +425,18 @@ script:
       - logger.log: "USB startup press armed, waiting for stable Commander connection"
       - lambda: |-
           id(usb_press_pending) = true;
-          id(s3xy_link)->arm_usb_press();
+          id(bridge_link)->arm_usb_press();
       - wait_until:
           condition:
             lambda: |-
               return id(external_power).state && id(press_on_usb_power).state &&
-                  id(s3xy_link)->usb_ready(unsigned(id(usb_press_delay).state)) && !id(press_single).is_running()
+                  id(bridge_link)->usb_ready(unsigned(id(usb_press_delay).state)) && !id(press_single).is_running()
                   && !id(press_double).is_running() && !id(press_long).is_running();
       - lambda: id(usb_press_pending) = false;
       # Never replay a partial send. The Commander may already have acted.
       - lambda: |-
           id(usb_attempt_ms) = millis();
-          id(s3xy_link)->begin_usb_press();
+          id(bridge_link)->begin_usb_press();
       - script.execute: press_single
       - script.execute: screen_wake
       - if:
@@ -496,7 +496,7 @@ script:
     then:
       - logger.log:
           level: WARN
-          tag: s3xy
+          tag: bridge
           format: "USB power lost, powering off in %.0f s unless it returns"
           args: [id(battery_shutdown_delay).state]
       - lambda: id(shutdown_at_ms) = millis() + (uint32_t) (id(battery_shutdown_delay).state * 1000.0f);
@@ -507,7 +507,7 @@ script:
           then:
             - logger.log:
                 level: WARN
-                tag: s3xy
+                tag: bridge
                 format: "Powering off (no USB power)"
             - delay: 200ms  # let the log line go out
             - lambda: |-

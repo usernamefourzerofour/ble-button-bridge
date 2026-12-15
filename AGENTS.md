@@ -1,4 +1,4 @@
-# Working on s3xy-ha-bridge
+# Working on ble-button-bridge
 
 Read [STATUS.md](STATUS.md), [TODO.md](TODO.md) and [DECISIONS.md](DECISIONS.md) before changing the project. [CLAUDE.md](CLAUDE.md) keeps background on the BlueZ add-on and protocol. The same handover files apply to Codex and Claude.
 

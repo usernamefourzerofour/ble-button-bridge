@@ -1,10 +1,10 @@
 // Run from the repository root with g++ -std=c++17 tests/m5_motion_test.cpp -o /tmp/test-motion && /tmp/test-motion
-#include "../esphome/components/s3xy_ble_security/m5_motion.h"
+#include "../esphome/components/button_ble_security/m5_motion.h"
 #include <cassert>
 #include <initializer_list>
 #include <cstdio>
 
-using s3xy_motion::Monitor;
+using bridge_motion::Monitor;
 
 struct Bus {
   bool fail{false};

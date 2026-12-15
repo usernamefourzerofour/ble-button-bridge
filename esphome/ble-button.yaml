@@ -1,14 +1,14 @@
-# S3XY virtual button for ESPHome (package)
+# BLE Button Bridge for ESPHome (package)
 #
 # An ESP32 near the car pretends to be the Enhance Auto ENH_BTN Bluetooth button,
 # so Home Assistant can press it through the native ESPHome API (no MQTT, no add-on).
-# Protocol: see CLAUDE.md, ported from Beat-YT/s3xy-virtual-button (MIT).
+# Protocol: see CLAUDE.md, ported from Beat’s original button firmware (MIT).
 #
-# This file only holds the S3XY part. Add it to the YAML that ESPHome Device Builder
+# This file only holds the bridge logic. Add it to the YAML that ESPHome Device Builder
 # created for your device (which has Wi-Fi, API and OTA):
 #
 #   packages:
-#     s3xy: github://usernamefourzerofour/s3xy-ha-bridge/esphome/s3xy-button.yaml@main
+#     bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/ble-button.yaml@main
 #
 # Needs an original ESP32, ESP32-S3 or ESP32-C3 (not ESP32-S2: no Bluetooth),
 # the esp-idf framework and ESPHome 2026.11 or newer.
@@ -53,16 +53,16 @@ api:
   reboot_timeout: 0s
 
 substitutions:
-  s3xy_firmware_version: "0.1.20"
-  s3xy_button_id: SABRINASNS
+  bridge_firmware_version: "0.1.21"
+  bridge_button_id: SABRINASNS
 
 external_components:
   - source: github://usernamefourzerofour/s3xy-ha-bridge@main
-    components: [s3xy_ble_security]
+    components: [button_ble_security]
     refresh: always
 
-s3xy_ble_security:
-  id: s3xy_link
+button_ble_security:
+  id: bridge_link
   notify_id: notify_char
 
 # Same security as the real button: LE Secure Connections + bonding, "Just Works", 16-byte key
@@ -100,19 +100,19 @@ esp32_ble_server:
           read_encrypt: true
           write_encrypt: true
           value:
-            data: ${s3xy_button_id}
+            data: ${bridge_button_id}
           on_write:
             then:
               - lambda: |-
                   // x = written bytes, id = connection id
-                  ESP_LOGI("s3xy", "ID write: %s", format_hex_pretty(x).c_str());
+                  ESP_LOGI("bridge", "ID write: %s", format_hex_pretty(x).c_str());
                   if (x.size() == 1 && x[0] == 0xB6) {          // init / version check
-                    id(s3xy_link)->reply_to_init();
+                    id(bridge_link)->reply_to_init();
                   } else if (x.size() == 1 && x[0] == 0xA1) {   // unpair -> disconnect
-                    ESP_LOGI("s3xy", "Commander requested unpair -> disconnect");
-                    id(s3xy_link)->unpair(id);
+                    ESP_LOGI("bridge", "Commander requested unpair -> disconnect");
+                    id(bridge_link)->unpair(id);
                   } else if (x.size() == 4 && x[0] == 0xA4) {   // rename
-                    id(s3xy_link)->reply_to_rename(x[1], x[2]);
+                    id(bridge_link)->reply_to_rename(x[1], x[2]);
                   }
   on_connect:
     - logger.log: "Commander connected"
@@ -126,7 +126,7 @@ esp32_ble_server:
     - script.stop: press_long
     - ble_server.characteristic.set_value:
         id: id_char
-        value: ${s3xy_button_id}
+        value: ${bridge_button_id}
     - ble_server.characteristic.set_value:
         id: notify_char
         value: [0x00]
@@ -198,11 +198,11 @@ script:
     then:
       - if:
           condition:
-            lambda: return id(s3xy_link)->ready_for_press();
+            lambda: return id(bridge_link)->ready_for_press();
           then:
             - logger.log:
                 level: INFO
-                tag: s3xy
+                tag: bridge
                 format: "Sending single press"
             - ble_server.characteristic.set_value:
                 id: notify_char
@@ -227,47 +227,47 @@ script:
                 value: [0x00]
             - ble_server.characteristic.notify:
                 id: notify_char
-            - lambda: id(s3xy_link)->finish_usb_press(true);
+            - lambda: id(bridge_link)->finish_usb_press(true);
   # Experimental HA double press (0.1.6): two taps, the gesture, then 00 like the working single press.
   - id: press_double
     mode: queued
     then:
       - if:
           condition:
-            lambda: return id(s3xy_link)->ready_for_press();
+            lambda: return id(bridge_link)->ready_for_press();
           then:
             - logger.log:
                 level: INFO
-                tag: s3xy
+                tag: bridge
                 format: "Testing double press sequence"
-            - lambda: id(s3xy_link)->send_gesture_packet("Double press", {0x01});
+            - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x01});
             - delay: 100ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Double press", {0x00});
+            - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x00});
             - delay: 150ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Double press", {0x01});
+            - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x01});
             - delay: 100ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Double press", {0x00});
+            - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x00});
             - delay: 10ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Double press", {0xC1, 0x02});
+            - lambda: id(bridge_link)->send_gesture_packet("Double press", {0xC1, 0x02});
             - delay: 10ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Double press", {0x00});
+            - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x00});
   # Experimental HA long press (0.1.6): down, hold, the gesture, then 00 like the working single press.
   - id: press_long
     mode: queued
     then:
       - if:
           condition:
-            lambda: return id(s3xy_link)->ready_for_press();
+            lambda: return id(bridge_link)->ready_for_press();
           then:
             - logger.log:
                 level: INFO
-                tag: s3xy
+                tag: bridge
                 format: "Testing long press sequence"
-            - lambda: id(s3xy_link)->send_gesture_packet("Long press", {0x01});
+            - lambda: id(bridge_link)->send_gesture_packet("Long press", {0x01});
             - delay: 1000ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Long press", {0xC3, 0x01});
+            - lambda: id(bridge_link)->send_gesture_packet("Long press", {0xC3, 0x01});
             - delay: 10ms
-            - lambda: id(s3xy_link)->send_gesture_packet("Long press", {0x00});
+            - lambda: id(bridge_link)->send_gesture_packet("Long press", {0x00});
 
 button:
   - platform: template
@@ -293,12 +293,12 @@ button:
       - lambda: |-
           if (id(auto_press).state || id(press_single).is_running() ||
               id(press_double).is_running() || id(press_long).is_running()) {
-            ESP_LOGW("s3xy", "Test skipped: turn off Auto press and wait for presses to finish");
+            ESP_LOGW("bridge", "Test skipped: turn off Auto press and wait for presses to finish");
             return;
           }
           auto index = id(test_sequence).active_index();
           if (index.has_value())
-            id(s3xy_link)->start_test(*index, static_cast<uint32_t>(id(packet_delay).state));
+            id(bridge_link)->start_test(*index, static_cast<uint32_t>(id(packet_delay).state));
 
 switch:
   - platform: template
@@ -348,7 +348,7 @@ select:
   - platform: template
     id: test_sequence
     name: Test sequence
-    # Keep in sync with the trial table in S3XYBLESecurity::start_test.
+    # Keep in sync with the trial table in ButtonBLESecurity::start_test.
     options: [S1, S2, S3, D1, D2, D3, D4, L1, L2, L3, L4]
     initial_option: S1
     optimistic: true

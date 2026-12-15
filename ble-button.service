@@ -1,0 +1,13 @@
+[Unit]
+Description=BLE Button Bridge -> Home Assistant
+After=bluetooth.target network-online.target
+Wants=bluetooth.target network-online.target
+
+[Service]
+EnvironmentFile=/etc/ble-button.env
+ExecStart=/opt/bridge/venv/bin/python /opt/bridge/ble_bridge.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

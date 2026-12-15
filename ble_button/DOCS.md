@@ -1,7 +1,7 @@
-# S3XY virtual button
+# BLE Button Bridge
 
 This add-on pretends to be Enhance Auto's Bluetooth button (`ENH_BTN`), so you can control
-your S3XY Commander from Home Assistant. You get a device with three buttons (**Press**,
+your Commander from Home Assistant. You get a device with three buttons (**Press**,
 **Double press** and **Long press**) and a sensor, **Commander connected**.
 
 ## Requirements
@@ -20,7 +20,7 @@ If you use an extra dongle, go to *Settings → Devices & services → Bluetooth
 
 ## Pairing
 1. Start the add-on and open the **Log** tab.
-2. On the S3XY Commander: **Buttons → Add S3XY Button**.
+2. On the Commander: **Buttons → Add Button**.
 3. The log should show `Pairing confirmed`, `ID write: b6` and `Commander initialized`.
 4. The **Commander connected** sensor changes to *Connected*.
 
@@ -28,7 +28,7 @@ If you use an extra dongle, go to *Settings → Devices & services → Bluetooth
 ```yaml
 action: button.press
 target:
-  entity_id: button.s3xy_virtual_button_press
+  entity_id: button.ble_button_bridge_press
 ```
 
 ## Troubleshooting

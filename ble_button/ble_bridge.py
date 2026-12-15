@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-S3XY virtual button -> Home Assistant bridge (no ESP32 needed).
+BLE Button Bridge -> Home Assistant bridge (no ESP32 needed).
 
-Port of https://github.com/Beat-YT/s3xy-virtual-button to Python/BlueZ.
+Port of Beat's original virtual button project (MIT) to Python/BlueZ.
 Any Linux machine with Bluetooth (Raspberry Pi, mini-PC, the HA host) within
 BLE range of the car pretends to be an Enhance "ENH_BTN" button. Home Assistant
 gets three buttons via MQTT discovery: single, double and long press.
@@ -30,7 +30,7 @@ from dbus_next import Message, MessageType
 from dbus_next.constants import PropertyAccess
 from dbus_next.service import ServiceInterface, dbus_property, method
 
-log = logging.getLogger("s3xy")
+log = logging.getLogger("bridge")
 
 
 class DiscoverableAdvertisement(BlueZLEAdvertisement):
@@ -58,13 +58,13 @@ PRESS_SEQUENCES = {
 }
 
 # ---- MQTT / Home Assistant ----
-NODE = "s3xy_button"
+NODE = "ble_button"
 CMD_TOPIC = f"{NODE}/press"
 AVAIL_TOPIC = f"{NODE}/status"
 CONN_TOPIC = f"{NODE}/connected"
 DEVICE = {
     "identifiers": [NODE],
-    "name": "S3XY virtual button",
+    "name": "BLE Button Bridge",
     "manufacturer": "DIY",
     "model": "ENH_BTN emulator",
 }
@@ -97,7 +97,7 @@ class JustWorksAgent(ServiceInterface):
         log.info("Pairing cancelled")
 
 
-class S3XYButton:
+class VirtualButton:
     def __init__(self, loop: asyncio.AbstractEventLoop):
         self.loop = loop
         self.name = os.getenv("BTN_NAME", "ENH_BTN")
@@ -131,13 +131,13 @@ class S3XYButton:
         await self._watch_devices()
         log.info(
             "Advertising as %s on %s (discoverable, advertising=%s) - add it on the Commander: "
-            "Buttons -> Add S3XY Button",
+            "Buttons -> Add Button",
             self.name, self.server.adapter.path, await s.is_advertising(),
         )
 
     async def _register_agent(self):
         bus = self.server.bus
-        path = "/s3xy/agent"
+        path = "/bridge/agent"
         bus.export(path, JustWorksAgent())
         intro = await bus.introspect("org.bluez", "/org/bluez")
         mgr = bus.get_proxy_object("org.bluez", "/org/bluez", intro).get_interface("org.bluez.AgentManager1")
@@ -232,7 +232,7 @@ class S3XYButton:
         await self._notify_seq(seq)
 
 
-def setup_mqtt(loop, button: S3XYButton) -> mqtt.Client:
+def setup_mqtt(loop, button: VirtualButton) -> mqtt.Client:
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=NODE)
     if os.getenv("MQTT_USER"):
         client.username_pw_set(os.getenv("MQTT_USER"), os.getenv("MQTT_PASS"))
@@ -281,7 +281,7 @@ def setup_mqtt(loop, button: S3XYButton) -> mqtt.Client:
 async def main():
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     loop = asyncio.get_running_loop()
-    button = S3XYButton(loop)
+    button = VirtualButton(loop)
     await button.start()
     client = setup_mqtt(loop, button)
 

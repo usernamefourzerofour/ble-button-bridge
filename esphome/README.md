@@ -1,4 +1,4 @@
-# S3XY virtual button on an ESP32 (ESPHome)
+# BLE Button Bridge on an ESP32 (ESPHome)
 
 An alternative to the Home Assistant add-on: an ESP32 placed close to the car pretends to be the
 Enhance Auto `ENH_BTN` button. It talks to Home Assistant through the native ESPHome API, so
@@ -6,6 +6,10 @@ neither MQTT nor the add-on is needed.
 
 Use this when the Home Assistant machine is too far from the car. The Commander sits inside the
 car, and a real button is only centimetres away from it, so the signal must be strong.
+
+## Upgrading existing installations
+
+The M5StickC Plus package path is unchanged. For the generic package use `esphome/ble-button.yaml`. Keep your existing device name and API key for OTA. Change the local friendly name to BLE Button Bridge if desired. If you have a custom 10-byte button ID, copy its exact value into `bridge_button_id` before updating. The advertised BLE name and default button ID are unchanged.
 
 ## What you need
 - An ESP32 with Bluetooth: original ESP32, ESP32-S3 or ESP32-C3. **Not** ESP32-S2.
@@ -18,7 +22,7 @@ car, and a real button is only centimetres away from it, so the signal must be s
 
    ```yaml
    packages:
-     s3xy: github://usernamefourzerofour/s3xy-ha-bridge/esphome/s3xy-button.yaml@main
+     bridge: github://usernamefourzerofour/s3xy-ha-bridge/esphome/ble-button.yaml@main
    ```
 
 3. Install it. The first time over USB, after that over Wi-Fi.
@@ -29,7 +33,7 @@ Use `m5stickc-plus.yaml` in the package URL. See [the complete example](example-
 Extras:
 - The red LED lights up while the Commander is connected.
 - When the Commander is ready, the front M5 button sends button-down (`01`) and button-up (`00`) as they happen, so the Commander sees the actual timing. The Home Assistant buttons still send their individual single, double and long press commands.
-- The screen turns on at power-up and shows Commander readiness, charging status, estimated battery percentage and the S3XY firmware version.
+- The screen turns on at power-up and shows Commander readiness, charging status, estimated battery percentage and the bridge firmware version.
   The display's power and backlight come from the AXP192 power chip, which is switched on over I2C at boot.
 
 ESPHome warns about GPIO10 (flash) and GPIO5/GPIO15 (strapping pins). On the M5StickC Plus these are
@@ -41,7 +45,7 @@ Starting with 0.1.17, losing Wi-Fi or the Home Assistant API does not reboot the
 
 ## Pairing
 1. Open the device's logs in ESPHome Device Builder.
-2. Sit in the car (awake) and open **Buttons → Add S3XY Button** in the S3XY app. The M5StickC Plus
+2. Sit in the car (awake) and open **Buttons → Add Button** in the companion app. The M5StickC Plus
    advertises automatically, so you can leave the front button alone. A bonded Commander can reconnect automatically.
 3. The log should show `Commander connected` and `Requested BLE encryption`. Look for
    `Commander notifications enabled`, `ID write: B6` and `Sent Commander initialization reply`.

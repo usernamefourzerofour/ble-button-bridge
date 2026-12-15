@@ -2,19 +2,19 @@
 
 ## 2026-11-22. Restore automatic pairing
 
-[0.1.4](https://github.com/usernamefourzerofour/s3xy-ha-bridge/commit/2dc5f0dabc75676fe81bf1e4e35cf71e67fc64b1) disables hold-to-pair in the M5StickC Plus package. A prior hold-to-pair build failed to pair after the owner removed the button in the app. In 0.1.4 the M5Stick advertises automatically and can remove the stored bond when it receives `A1`. App removal alone does not establish that `A1` reached the device. A later restart restored pairing. If the authentication timeout returns, collect the first attempt after restarting both devices before changing firmware or clearing bonds. An [Espressif report](https://github.com/espressif/esp-idf/issues/19286) describes a similar log pattern. [ESPHome 2026.11.0](https://esphome.io/changelog/2026.11.0/) already contains a workaround for that reported issue, so the pattern alone does not identify the cause here.
+0.1.4 (`2dc5f0d`) disables hold-to-pair in the M5StickC Plus package. A prior hold-to-pair build failed to pair after the owner removed the button in the app. In 0.1.4 the M5Stick advertises automatically and can remove the stored bond when it receives `A1`. App removal alone does not establish that `A1` reached the device. A later restart restored pairing. If the authentication timeout returns, collect the first attempt after restarting both devices before changing firmware or clearing bonds. An [Espressif report](https://github.com/espressif/esp-idf/issues/19286) describes a similar log pattern. [ESPHome 2026.11.0](https://esphome.io/changelog/2026.11.0/) already contains a workaround for that reported issue, so the pattern alone does not identify the cause here.
 
 For a M5StickC Plus power cycle, unplug USB, hold the side power button for about 6 s to turn off, then about 2 s to turn on. A brief press did not restart the owner's device. [M5Stack hardware README](https://github.com/m5stack/M5StickC-Plus#readme)
 
 ## 2026-11-22. Test the BLE gesture before retuning the switch
 
-[Local gesture classification](https://github.com/usernamefourzerofour/s3xy-ha-bridge/commit/4aa8f75a86939e31a6c983d5f4cc9242f91e1598) was simulated but did not establish Commander compatibility. A [later change](https://github.com/usernamefourzerofour/s3xy-ha-bridge/commit/d0c84252ac5d5820ce7a064213a4d50a826047fb) moved the physical button to raw down/up events. The failed HA double-press test bypasses both approaches. Verify the BLE sequence before changing physical click timing again.
+Local gesture classification (`4aa8f75`) was simulated but did not establish Commander compatibility. A later change (`d0c8425`) moved the physical button to raw down/up events. The failed HA double-press test bypasses both approaches. Verify the BLE sequence before changing physical click timing again.
 
 ## 2026-11-22. Verify the build and both Git references
 
-The ESPHome package and its external BLE component each have a Git reference. A package-only rollback can still use the current BLE code. Pin both for a controlled rollback. When building from `main`, account for the package cache. The full package syntax supports `refresh: always`. Check the S3XY version on the display after flashing. [ESPHome package documentation](https://esphome.io/components/packages/#remotegit-packages)
+The ESPHome package and its external BLE component each have a Git reference. A package-only rollback can still use the current BLE code. Pin both for a controlled rollback. When building from `main`, account for the package cache. The full package syntax supports `refresh: always`. Check the LINK version on the display after flashing. [ESPHome package documentation](https://esphome.io/components/packages/#remotegit-packages)
 
-The HA repair for `ESPHome Web acf300` referred to the old registration. The new `s3xy-button` uses the current API key from its own YAML. Device Builder's Online badge confirms reachability. The S3XY pairing path uses BLE independently of HA. [Home Assistant integration documentation](https://www.home-assistant.io/integrations/esphome/)
+The HA repair for `ESPHome Web acf300` referred to the old registration. The new `ble-button` uses the current API key from its own YAML. Device Builder's Online badge confirms reachability. The LINK pairing path uses BLE independently of HA. [Home Assistant integration documentation](https://www.home-assistant.io/integrations/esphome/)
 
 ## 2026-11-22. Instrument the HA double-press experiment
 
@@ -38,7 +38,7 @@ The owner asked for the device to turn off when it is not on fixed power. Firmwa
 
 ## 2026-12-14. Validate the pushed package, not only local copies
 
-The 0.1.9 commit emptied `esphome/s3xy-button.yaml` by mistake. Local validation used a separate copy, so it passed while the owner's build failed with "Source for extension of ID 'commander_connected' was not found". After pushing, run `esphome config` against the git package form (`url`, `ref: main`, `files`, `refresh: always`) as well.
+The 0.1.9 commit emptied `esphome/ble-button.yaml` by mistake. Local validation used a separate copy, so it passed while the owner's build failed with "Source for extension of ID 'commander_connected' was not found". After pushing, run `esphome config` against the git package form (`url`, `ref: main`, `files`, `refresh: always`) as well.
 
 ## 2026-12-14. Isolate gesture tests from normal use
 
@@ -77,3 +77,7 @@ References: [board schematic](https://m5stack-doc.oss-cn-shenzhen.aliyuncs.com/6
 ## 2026-12-15. Share the manual single press path at startup
 
 The owner reported another missed press with no status visible. Arm from the first valid USB reading and subsequent insertions. Wait from the latest of arming, subscription and initialization reply. Use the same Press script as Home Assistant. TX DONE only indicates script completion. There is no vehicle acknowledgement or automatic retry.
+
+## 2026-12-15. Neutral project name
+
+Use BLE Button Bridge for the project and LINK for the display. Retain the BLE protocol fields required for pairing and preserve the original copyright notices. The M5StickC Plus entry point stays in place. The generic package is now ble-button.yaml.

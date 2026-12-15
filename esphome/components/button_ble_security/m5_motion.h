@@ -2,7 +2,7 @@
 #include <cmath>
 #include <cstdint>
 
-namespace s3xy_motion {
+namespace bridge_motion {
 
 // MPU6886 at +/-2 g. Compare each axis to a slow reference, independent of mounting angle.
 class Monitor {
@@ -80,4 +80,4 @@ class Monitor {
   uint32_t last_motion_{0}, last_sample_{0};
   bool valid_{false};
 };
-}  // namespace s3xy_motion
+}  // namespace bridge_motion

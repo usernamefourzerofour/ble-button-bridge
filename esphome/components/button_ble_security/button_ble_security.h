@@ -17,11 +17,11 @@
 #include "esphome/core/log.h"
 #include "esphome/core/hal.h"
 
-namespace esphome::s3xy_ble_security {
+namespace esphome::button_ble_security {
 
-class S3XYBLESecurity : public Component {
+class ButtonBLESecurity : public Component {
  public:
-  S3XYBLESecurity(esp32_ble::ESP32BLE *ble, esp32_ble_server::BLEServer *server,
+  ButtonBLESecurity(esp32_ble::ESP32BLE *ble, esp32_ble_server::BLEServer *server,
                   esp32_ble_server::BLECharacteristic *notify)
       : ble_(ble), server_(server), notify_(notify) {}
 
@@ -38,7 +38,7 @@ class S3XYBLESecurity : public Component {
     if (!this->hold_to_pair_ || this->pairing_held_ == held)
       return;
     this->pairing_held_ = held;
-    ESP_LOGI("s3xy", "Pairing button %s", held ? "held" : "released");
+    ESP_LOGI("bridge", "Pairing button %s", held ? "held" : "released");
     this->refresh_advertising_();
   }
 
@@ -46,7 +46,7 @@ class S3XYBLESecurity : public Component {
     this->forget_peer_ = true;
     if (esp_ble_gatts_close(this->server_->get_gatts_if(), connection_id) != ESP_OK) {
       this->forget_peer_ = false;
-      ESP_LOGW("s3xy", "Could not disconnect Commander after unpair request");
+      ESP_LOGW("bridge", "Could not disconnect Commander after unpair request");
     }
   }
 
@@ -97,7 +97,7 @@ class S3XYBLESecurity : public Component {
             this->notify_client_.reset();
             this->front_button_down_ = false;
           }
-          ESP_LOGI("s3xy", "Commander notifications %s", this->subscribed_ ? "enabled" : "disabled");
+          ESP_LOGI("bridge", "Commander notifications %s", this->subscribed_ ? "enabled" : "disabled");
           this->flush_replies_();
         }
         break;
@@ -132,13 +132,13 @@ class S3XYBLESecurity : public Component {
     this->front_button_down_ = down;
     this->notify_->set_value({static_cast<uint8_t>(down ? 0x01 : 0x00)});
     this->notify_->notify();
-    ESP_LOGI("s3xy", "Front button %s", down ? "down" : "up");
+    ESP_LOGI("bridge", "Front button %s", down ? "down" : "up");
   }
 
   // Send one gesture packet and log the stack's return status, which ESPHome's notify() does not expose.
   bool send_gesture_packet(const char *gesture, std::initializer_list<uint8_t> packet) {
     if (!this->notify_client_ || !this->notify_handle_) {
-      ESP_LOGW("s3xy", "%s packet skipped: no subscribed client or notification handle", gesture);
+      ESP_LOGW("bridge", "%s packet skipped: no subscribed client or notification handle", gesture);
       return false;
     }
 
@@ -150,9 +150,9 @@ class S3XYBLESecurity : public Component {
         esp_ble_gatts_send_indicate(this->server_->get_gatts_if(), *this->notify_client_, *this->notify_handle_,
                                    static_cast<uint16_t>(value.size()), value.data(), false);
     if (value.size() == 1) {
-      ESP_LOGI("s3xy", "%s TX %02X: %s at %lu ms", gesture, static_cast<unsigned>(value[0]), esp_err_to_name(result), timestamp);
+      ESP_LOGI("bridge", "%s TX %02X: %s at %lu ms", gesture, static_cast<unsigned>(value[0]), esp_err_to_name(result), timestamp);
     } else {
-      ESP_LOGI("s3xy", "%s TX %02X %02X: %s at %lu ms", gesture, static_cast<unsigned>(value[0]),
+      ESP_LOGI("bridge", "%s TX %02X %02X: %s at %lu ms", gesture, static_cast<unsigned>(value[0]),
                static_cast<unsigned>(value[1]), esp_err_to_name(result), timestamp);
     }
     return result == ESP_OK;
@@ -176,17 +176,17 @@ class S3XYBLESecurity : public Component {
   void begin_usb_press() {
     this->usb_tx_ = true;
     this->usb_result_ = "Sending";
-    ESP_LOGI("s3xy", "USB startup: running Press after %lu ms of stable BLE",
+    ESP_LOGI("bridge", "USB startup: running Press after %lu ms of stable BLE",
              static_cast<unsigned long>(millis() - this->usb_quiet_since_));
   }
   void finish_usb_press(bool complete) {
     if (!this->usb_tx_) return;
     this->usb_tx_ = false;
     this->usb_result_ = complete ? USB_SENT : "Interrupted";
-    ESP_LOGI("s3xy", "USB startup: %s", this->usb_result_);
+    ESP_LOGI("bridge", "USB startup: %s", this->usb_result_);
   }
 
-  // Order matches Test sequence in s3xy-button.yaml. Each word is one notification.
+  // Order matches Test sequence in ble-button.yaml. Each word is one notification.
   void start_test(size_t index, uint32_t gap) {
     static constexpr Trial trials[] = {
         {"S1", 4, {0x01, 0x00, 0xC101, 0x00}},
@@ -206,20 +206,20 @@ class S3XYBLESecurity : public Component {
     this->test_ = &trials[index];
     this->test_gap_ = this->test_->fixed_gap ? this->test_->fixed_gap : gap;
     this->test_step_ = 0;
-    ESP_LOGI("s3xy", "Test %s: %u packets, gap %lu ms", this->test_->name,
+    ESP_LOGI("bridge", "Test %s: %u packets, gap %lu ms", this->test_->name,
              unsigned(this->test_->count), static_cast<unsigned long>(this->test_gap_));
     this->next_packet_();
   }
 
   bool ready_for_press() const {
     if (this->test_) {
-      ESP_LOGW("s3xy", "Press skipped during test %s", this->test_->name);
+      ESP_LOGW("bridge", "Press skipped during test %s", this->test_->name);
       return false;
     }
     if (this->subscribed_) {
       return true;
     }
-    ESP_LOGW("s3xy", "Button press skipped: Commander has not enabled notifications");
+    ESP_LOGW("bridge", "Button press skipped: Commander has not enabled notifications");
     return false;
   }
 
@@ -252,7 +252,7 @@ class S3XYBLESecurity : public Component {
   void stop_test_() {
     if (this->test_) {
       this->cancel_timeout("gesture_test");
-      ESP_LOGW("s3xy", "Test %s interrupted", this->test_->name);
+      ESP_LOGW("bridge", "Test %s interrupted", this->test_->name);
       this->test_ = nullptr;
     }
   }
@@ -278,7 +278,7 @@ class S3XYBLESecurity : public Component {
   void remove_bond_(esp_bd_addr_t peer) {
     if (esp_ble_remove_bond_device(peer) != ESP_OK) {
       this->forget_peer_ = false;
-      ESP_LOGW("s3xy", "Could not request removal of Commander's stored BLE bond");
+      ESP_LOGW("bridge", "Could not request removal of Commander's stored BLE bond");
       return;
     }
     // Bond removal runs asynchronously in the Bluetooth stack.
@@ -287,7 +287,7 @@ class S3XYBLESecurity : public Component {
     this->set_timeout(1000, [this, address]() {
       this->forget_peer_ = false;
       if (this->is_bonded_(address.data())) {
-        ESP_LOGW("s3xy", "Commander's stored BLE bond is still present");
+        ESP_LOGW("bridge", "Commander's stored BLE bond is still present");
       }
       this->refresh_advertising_();
     });
@@ -332,7 +332,7 @@ class S3XYBLESecurity : public Component {
     if (this->link_allowed_) {
       this->start_encryption_(peer);
     } else {
-      ESP_LOGI("s3xy", "New BLE connection requires holding the M5 button");
+      ESP_LOGI("bridge", "New BLE connection requires holding the M5 button");
       esp_ble_gatts_close(this->server_->get_gatts_if(), connection_id);
     }
   }
@@ -347,13 +347,13 @@ class S3XYBLESecurity : public Component {
       this->notify_->notify();
       this->pending_init_ = false;
       this->usb_quiet_since_ = millis();
-      ESP_LOGI("s3xy", "Sent Commander initialization reply");
+      ESP_LOGI("bridge", "Sent Commander initialization reply");
     }
     if (this->pending_rename_) {
       this->notify_->set_value(this->pending_rename_->data(), this->pending_rename_->size());
       this->notify_->notify();
       this->pending_rename_.reset();
-      ESP_LOGI("s3xy", "Sent Commander rename reply");
+      ESP_LOGI("bridge", "Sent Commander rename reply");
     }
   }
 
@@ -361,9 +361,9 @@ class S3XYBLESecurity : public Component {
     // Start security as the peripheral, as the original Arduino implementation does.
     const esp_err_t result = esp_ble_set_encryption(peer, ESP_BLE_SEC_ENCRYPT);
     if (result == ESP_OK) {
-      ESP_LOGI("s3xy", "Requested BLE encryption");
+      ESP_LOGI("bridge", "Requested BLE encryption");
     } else {
-      ESP_LOGW("s3xy", "BLE encryption request failed: %s", esp_err_to_name(result));
+      ESP_LOGW("bridge", "BLE encryption request failed: %s", esp_err_to_name(result));
     }
   }
 
@@ -384,4 +384,4 @@ class S3XYBLESecurity : public Component {
   std::optional<std::array<uint8_t, 4>> pending_rename_;
 };
 
-}  // namespace esphome::s3xy_ble_security
+}  // namespace esphome::button_ble_security

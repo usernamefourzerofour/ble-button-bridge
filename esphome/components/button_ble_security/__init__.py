@@ -5,11 +5,11 @@ from esphome.const import CONF_ID
 
 DEPENDENCIES = ["esp32_ble_server"]
 
-S3XYBLESecurity = cg.esphome_ns.namespace("s3xy_ble_security").class_("S3XYBLESecurity", cg.Component)
+ButtonBLESecurity = cg.esphome_ns.namespace("button_ble_security").class_("ButtonBLESecurity", cg.Component)
 
 CONFIG_SCHEMA = cv.Schema(
     {
-        cv.GenerateID(): cv.declare_id(S3XYBLESecurity),
+        cv.GenerateID(): cv.declare_id(ButtonBLESecurity),
         cv.GenerateID("ble_id"): cv.use_id(esp32_ble.ESP32BLE),
         cv.GenerateID("server_id"): cv.use_id(esp32_ble_server.BLEServer),
         cv.Required("notify_id"): cv.use_id(esp32_ble_server.BLECharacteristic),
