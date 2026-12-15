@@ -97,3 +97,7 @@ Avoid comparing a wake-mode sample with a baseline obtained using a different fi
 ## 2026-12-15. Configure all three wake thresholds
 
 Use the [MPU6886 register map and sections 8.20–8.22](https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/datasheet/core/MPU-6886-000193%2Bv1.1_GHIC_en.pdf#page=39) for the per-axis thresholds (0x20 through 0x22). Section 5.1 gives a conflicting starting address. Read each threshold back before arming the motion interrupt. Keep the existing threshold value of 8 and the normal stillness detection unchanged.
+
+## 2026-12-15. Report wake evidence after network reconnection
+
+Capture the ESP32 wake source, AXP192 power events and MPU6886 motion flags at boot before reconfiguring peripherals. GPIO35 is shared. Latched flags are evidence and can overlap. Do not infer motion from GPIO35 alone. Keep the report in RAM until the next boot. Publish to Home Assistant and repeat in the log after 15 seconds.

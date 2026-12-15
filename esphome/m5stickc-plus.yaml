@@ -27,6 +27,8 @@ deep_sleep:
     mode: ALL_LOW
 
 globals:
+  - id: boot_report
+    type: std::string
   - id: motion_monitor
     type: bridge_motion::Monitor
   - id: imu_ok
@@ -97,6 +99,38 @@ esphome:
   - priority: 900
     then:
       - lambda: |-
+          // Capture latched flags before changing the power outputs or resetting the IMU.
+          const auto wake = esp_sleep_get_wakeup_cause();
+          if (deep_sleep::woke_from_deep_sleep()) {
+            uint8_t reg = 0x44, events = 0, irq = 0;
+            const bool ok = id(bus_i2c)->write_readv(0x34, &reg, 1, &events, 1) == i2c::ERROR_OK;
+            id(skip_usb_edge) = !ok || !(events & 0x48);
+            id(usb_power_seen) = ok && (events & 0x24);
+            reg = 0x3A;
+            const bool imu_read = id(bus_i2c)->write_readv(0x68, &reg, 1, &irq, 1) == i2c::ERROR_OK;
+            auto &report = id(boot_report);
+            report = wake == ESP_SLEEP_WAKEUP_EXT0 ? "GPIO35" :
+                     wake == ESP_SLEEP_WAKEUP_EXT1 ? "Button B (GPIO39)" : "Other wake";
+            if (!ok) report += " | Power read failed";
+            else if (events & 0x6C) {
+              if (events & 0x48) report += " | USB in";
+              if (events & 0x24) report += " | USB out";
+            } else report += " | No USB event";
+            if (!imu_read) report += " | IMU read failed";
+            else if (irq & 0xE0) {
+              report += " | Motion";
+              if (irq & 0x80) report += " X";
+              if (irq & 0x40) report += " Y";
+              if (irq & 0x20) report += " Z";
+            } else report += " | No motion flag";
+          } else {
+            const auto reset = esp_reset_reason();
+            id(boot_report) = reset == ESP_RST_POWERON ? "Power on" :
+                              reset == ESP_RST_BROWNOUT ? "Brownout" :
+                              reset == ESP_RST_SW ? "Software restart" :
+                              reset == ESP_RST_PANIC ? "Crash" :
+                              "Reset code " + std::to_string(int(reset));
+          }
           // AXP192 power chip: LDO2 = backlight, LDO3 = display. Set both to 3.0 V and turn them on.
           const uint8_t axp = 0x34;
           const uint8_t ldo_voltage[2] = {0x28, 0xCC};
@@ -115,19 +149,16 @@ esphome:
   - priority: 800
     then:
       - lambda: |-
-          if (deep_sleep::woke_from_deep_sleep()) {
-            uint8_t reg = 0x44, events = 0;
-            const bool ok = id(bus_i2c)->write_readv(0x34, &reg, 1, &events, 1) == i2c::ERROR_OK;
-            id(skip_usb_edge) = !ok || !(events & 0x48);
-            id(usb_power_seen) = ok && (events & 0x24);
-            ESP_LOGI("bridge", "Resume from stillness sleep, AXP IRQ1 0x%02X", events);
-          }
           id(imu_ok) = id(motion_monitor).configure(id(bus_i2c));
           if (!id(imu_ok)) ESP_LOGW("bridge", "MPU6886 unavailable, stillness sleep disabled");
     # Start the screen timeout once restored values (timeout number) are loaded
   - priority: -100
     then:
+      - lambda: id(last_wake_reason).publish_state(id(boot_report));
       - script.execute: screen_wake
+      # A network log viewer misses early boot messages while reconnecting.
+      - delay: 15s
+      - lambda: ESP_LOGI("bridge", "Last wake reason %s", id(boot_report).c_str());
 
 i2c:
   id: bus_i2c
@@ -362,6 +393,11 @@ binary_sensor:
       - script.execute: screen_wake
 
 text_sensor:
+  - platform: template
+    name: Last wake reason
+    id: last_wake_reason
+    entity_category: diagnostic
+    update_interval: never
   - platform: template
     name: USB press status
     id: usb_press_status

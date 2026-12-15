@@ -66,6 +66,8 @@ At 10 Hz, an acceleration change of at least 0.018 g relative to a slow three-ax
 
 If the countdown keeps restarting, watch **Logs** in ESPHome Device Builder. Look for `Sleep cancelled:` followed by the reason, or `Sleep checks passed` followed by `Beginning sleep`. Starting with 0.1.26, a new motion interrupt reports X, Y and Z flags. A value of 1 identifies an axis that triggered the interrupt. During deep sleep the device stops sending updates. Confirm that it stays asleep before testing wake-up.
 
+If the device reconnects immediately, open **Last wake reason** under **Diagnostics** in Home Assistant. Read it before restarting the device. GPIO35 is shared by the accelerometer and power chip. The report lists any motion axes and USB events seen at boot. GPIO39 is side button B. A reset such as a brownout is reported separately. An empty set of flags leaves the source on GPIO35 unresolved.
+
 Wake by moving the unit or pressing side button B. A motion or button wake with uninterrupted USB power should not send a new USB press. Auto press resumes from a fresh interval if enabled. A true USB insertion still uses the saved startup option. Wake the device before an OTA update.
 
 ## Gesture tests (0.1.11)

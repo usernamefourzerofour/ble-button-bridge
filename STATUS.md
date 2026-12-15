@@ -2,6 +2,12 @@
 
 Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## Immediate wake under investigation
+
+The owner reported no movement, button press or USB change. The latest ESPHome 2026.11.3 log following the 0.1.26 update shows the sleep checks passed, ESPHome began sleep, the API disconnected and a new boot followed almost immediately. No wake cause was visible over Wi-Fi.
+
+Firmware **0.1.27** publishes Last wake reason after boot. Host simulations covered motion, button B, power events, missing sensor data, software restart and brownout. No change to motion sensitivity. Confirm wake sources on hardware.
+
 ## Motion interrupt before sleep
 
 The owner's ESPHome 2026.11.3 log showed a ten-minute countdown and a new motion interrupt 619 ms after preparation started. The log did not identify an axis. The 0.1.25 wake configuration wrote 0x1F through 0x21, leaving the Z threshold at 0x22 unconfigured according to the MPU6886 register map.

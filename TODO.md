@@ -2,7 +2,9 @@
 
 Check that 0.1.22 survives a USB power cycle after installation. Keep power connected for 90 seconds for the baseline. Separately test a fresh OTA installation with a normal timed shutdown before 60 seconds. Check logs for rollback and verify Commander pairing. Repeat the USB startup test below.
 
-## Verify stillness sleep (0.1.26)
+## Investigate immediate wake (0.1.27)
+
+After a stationary sleep attempt, record Last wake reason if the unit returns online without intervention. Distinguish GPIO35 and its latched flags from GPIO39 or a reset. If it stays asleep, wake with button B and check the report.
 
 Set Stillness sleep delay to 1 minute in Home Assistant. Confirm a fresh countdown and check that the setting survives a restart. Record X/Y/Z flags if a motion interrupt cancels sleep. Check for a specific Sleep cancelled reason or Sleep checks passed followed by Beginning sleep. Confirm that updates stop and test waking with side button B. Restore the 10-minute default for the longer test.
 
