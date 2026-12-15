@@ -511,13 +511,24 @@ script:
                 format: "Powering off (no USB power)"
             - delay: 200ms  # let the log line go out
             - lambda: |-
-                global_preferences->sync();  // Save recent settings before cutting power.
-                // AXP192 register 0x32 bit 7: shut down all power outputs
-                const uint8_t reg = 0x32;
-                uint8_t value = 0;
-                id(bus_i2c)->write_readv(0x34, &reg, 1, &value, 1);
-                const uint8_t data[2] = {reg, (uint8_t) (value | 0x80)};
-                id(bus_i2c)->write(0x34, data, 2);
+                // Recheck the AXP192 after the logging delay, before committing to shutdown.
+                const uint8_t power_reg = 0x00, reg = 0x32;
+                uint8_t power = 0, value = 0;
+                if (id(bus_i2c)->write_readv(0x34, &reg, 1, &value, 1) != i2c::ERROR_OK ||
+                    id(bus_i2c)->write_readv(0x34, &power_reg, 1, &power, 1) != i2c::ERROR_OK) {
+                  ESP_LOGW("bridge", "AXP192 read failed, cancelling power off");
+                  return;
+                }
+                if ((power & 0xA0) || !id(power_off_on_battery).state) return;
+                // The PMIC cuts power directly. Let ESPHome confirm a healthy OTA boot
+                // even if its normal one-minute validation window has not elapsed.
+                App.run_safe_shutdown_hooks();
+                global_preferences->sync();
+                const uint8_t data[2] = {reg, static_cast<uint8_t>(value | 0x80)};
+                if (id(bus_i2c)->write(0x34, data, 2) != i2c::ERROR_OK) {
+                  ESP_LOGE("bridge", "AXP192 power off failed, restarting after shutdown hooks");
+                  App.reboot();
+                }
 
 switch:
   - platform: template

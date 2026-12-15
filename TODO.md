@@ -1,6 +1,6 @@
 # Open work
 
-Check the LINK header and existing Commander pairing on 0.1.21. Repeat the USB startup test below.
+Check that 0.1.22 survives a USB power cycle after installation. Keep power connected for 90 seconds for the baseline. Separately test a fresh OTA installation with a normal timed shutdown before 60 seconds. Check logs for rollback and verify Commander pairing. Repeat the USB startup test below.
 
 ## Verify stillness sleep (0.1.19)
 

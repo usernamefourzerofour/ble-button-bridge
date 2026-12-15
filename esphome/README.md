@@ -41,7 +41,13 @@ The large **NEXT PRESS IN** timer is for Auto press. **POWER OFF IN** counts dow
 
 Use the [package block in the setup guide](../README.md#set-up-the-m5stickc-plus-in-home-assistant). Keep your device name and credentials. If you previously customized the 10-byte button ID, copy the same value to `bridge_button_id` under `substitutions`.
 
-`refresh: always` checks GitHub when you build. Select **Install** to update the device. Firmware 0.1.17 had no TX indicator. On 0.1.21 look for **LINK** on the display and **USB press delay** in Home Assistant.
+`refresh: always` checks GitHub when you build. Select **Install** to update the device. Firmware 0.1.17 had no TX indicator. From 0.1.21 onward look for **LINK** on the display and **USB press delay** in Home Assistant.
+
+### If an older version returns after power-off
+
+After a wireless update, leave USB connected for 90 seconds after the new firmware starts. Check **Logs** for `Boot seems successful`. Then unplug USB, wait for the full power-off countdown and reconnect. If the version changes back, look for `OTA rollback detected` in the boot log.
+
+ESPHome normally confirms a new image after one minute. Earlier packages could cut power after 30 seconds on battery without notifying ESPHome. Starting with 0.1.22, the timed shutdown runs ESPHome's safe shutdown hooks first. A crash or sudden loss of battery power can still trigger rollback.
 
 ## If the Commander never becomes ready
 
