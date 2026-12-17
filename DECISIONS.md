@@ -109,3 +109,9 @@ The X-axis flag after sleep warrants a controlled threshold test. Keep all axes 
 ## 2026-12-15. Opt-in vibration logging
 
 Use the existing MPU6886 configuration and read its accelerometer FIFO in bursts. Aggregate active windows and retain one high-peak clip per block. Limit persistent records to 32 without changing the partition table. Keep the native API and Home Assistant History workflow. Delivery is best effort, with replay and checksum verification. The local analyzer is a statistical comparison tool. Speed and wheel order are unavailable. No cloud analysis or automatic vehicle actions are attached to the measurements.
+
+## 2026-12-17. Scheduled single press
+
+Use the two front button edges 200 ms apart only for scheduled single presses. The previous four notifications are a possible cause, not a confirmed diagnosis. Keep existing timing, skip behavior when disconnected, USB startup, manual enable, HA actions and other gestures. Cancel the pending release on disconnect.
+
+The owner requested an opt-in Commander connection LED. Persist the switch and keep the on-screen connection indicator independent.

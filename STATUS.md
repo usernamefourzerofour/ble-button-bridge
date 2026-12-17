@@ -1,6 +1,10 @@
 # Project status
 
-Updated 2026-12-15. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
+Updated 2026-12-17. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
+
+## Interval press (0.1.30)
+
+The owner reported a missed 30-minute action while the connection indicator was green. The physical button worked. The installed version and ESPHome build for that drive are unknown. No live trace was available. The scheduled Press now uses the front button path for 200 ms. The Commander connection LED switch defaults to off and restores the saved selection. The display indicator stays independent. Hardware verification is pending.
 
 ## Experimental vibration logger
 

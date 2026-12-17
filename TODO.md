@@ -1,5 +1,9 @@
 # Open work
 
+## Verify 0.1.30 interval tap
+
+Park with a harmless action assigned. Record firmware and ESPHome versions. Check one action per scheduled Press, distinct from manual enable or USB startup. Check release if Auto press is disabled during a tap. Restore the original interval. Check that the LED defaults off, responds immediately to the switch while connected, goes dark on disconnect and respects the selection after reboot.
+
 ## Verify vibration logging (0.1.29)
 
 Follow the [first test](analysis/README.md#first-test) on USB. Check RMS at rest, clip orientation, FIFO errors and stable USB startup presses. Disconnect Wi-Fi during recording, restore it, export Vibration archive from History and verify that the viewer reports complete records. Test a power cycle, a stationary sleep and a replay. Compare several drives using the same rigid mount before interpreting changes.

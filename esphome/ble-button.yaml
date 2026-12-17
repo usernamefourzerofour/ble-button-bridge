@@ -53,7 +53,7 @@ api:
   reboot_timeout: 0s
 
 substitutions:
-  bridge_firmware_version: "0.1.29"
+  bridge_firmware_version: "0.1.30"
   bridge_button_id: SABRINASNS
 
 external_components:
@@ -121,6 +121,7 @@ esp32_ble_server:
         state: true
   on_disconnect:
     - logger.log: "Commander disconnected"
+    - script.stop: interval_tap
     - script.stop: press_single
     - script.stop: press_double
     - script.stop: press_long
@@ -191,7 +192,28 @@ script:
           then:
             - lambda: id(auto_press_next_ms) = millis() + (uint32_t) (id(auto_press_interval).state * 1000.0f);
             - delay: !lambda return (uint32_t) (id(auto_press_interval).state * 1000.0f);
-            - script.execute: auto_press_once
+            - if:
+                condition:
+                  lambda: |-
+                    auto gesture = id(auto_press_gesture).active_index();
+                    return !gesture.has_value() || *gesture == 0;
+                then:
+                  - script.execute: interval_tap
+                else:
+                  - script.execute: auto_press_once
+  # Keep release independent of timer restarts and switch changes.
+  - id: interval_tap
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return !id(usb_press_pending) && id(bridge_link)->ready_for_press() &&
+                     id(bridge_link)->idle_for_press() && !id(press_single).is_running() &&
+                     !id(press_double).is_running() && !id(press_long).is_running();
+          then:
+            - lambda: id(bridge_link)->set_front_button(true);
+            - delay: 200ms
+            - lambda: id(bridge_link)->set_front_button(false);
   # Single: 01, 00, C1 01, 00
   - id: press_single
     mode: queued

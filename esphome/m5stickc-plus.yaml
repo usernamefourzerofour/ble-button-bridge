@@ -6,7 +6,7 @@
 #     bridge: github://usernamefourzerofour/ble-button-bridge/esphome/m5stickc-plus.yaml@main
 #
 # Includes ble-button.yaml and adds:
-#   - the red LED (G10) lights up while the Commander is connected
+#   - the optional red LED (G10) indicates a Commander connection (off by default)
 #   - the big front button (M5, G37) sends button-down and button-up events
 #   - the screen turns on at power-up and shows Commander and Wi-Fi status
 #   - the screen turns off after "Screen timeout" seconds; the side button (B, G39),
@@ -371,7 +371,11 @@ output:
 binary_sensor:
   - id: !extend commander_connected
     on_press:
-      - output.turn_on: red_led
+      - if:
+          condition:
+            switch.is_on: commander_led_enabled
+          then:
+            - output.turn_on: red_led
       - script.execute: screen_wake
     on_release:
       - output.turn_off: red_led
@@ -710,6 +714,21 @@ script:
                 }
 
 switch:
+  - platform: template
+    id: commander_led_enabled
+    name: Commander connection LED
+    icon: mdi:led-on
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    on_state:
+      - lambda: |-
+          if (x && id(commander_connected).state) {
+            id(red_led).turn_on();
+          } else {
+            id(red_led).turn_off();
+          }
+          global_preferences->sync();
   - platform: template
     id: vibration_logging
     name: Vibration logging
