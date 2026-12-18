@@ -1,5 +1,9 @@
 # Open work
 
+## Verify motion wake press (0.1.31)
+
+Park with a harmless action assigned and **Motion wake press** on Press. Use a 1-minute Stillness sleep delay. After sleep, move the device and check the log for `Motion wake: press armed` and `Motion wake: sending Press`, one action in the car and **Last wake reason** showing GPIO35 with a motion flag. Check that button B and USB insertion wakes do not send it, that Off disables it, and that the setting survives a restart. Record firmware and ESPHome versions.
+
 ## Verify 0.1.30 interval tap
 
 Park with a harmless action assigned. Record firmware and ESPHome versions. Check one action per scheduled Press, distinct from manual enable or USB startup. Check release if Auto press is disabled during a tap. Restore the original interval. Check that the LED defaults off, responds immediately to the switch while connected, goes dark on disconnect and respects the selection after reboot.

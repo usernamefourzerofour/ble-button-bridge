@@ -17,6 +17,7 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 | Sleep when stationary | On | Enables the motion-based sleep timer, even on USB. |
 | Stillness sleep delay | 10 minutes | Set 1–120 minutes in whole minutes. Changing the value restarts the countdown. |
 | Wake motion threshold | 16 | Raw sensor setting from 1 to 64. Higher values require stronger motion to wake. The previous firmware used 8. |
+| Motion wake press | Press | Gesture sent once when motion wakes the device from stationary sleep: Off, Press, Double press or Long press. Waits up to 120 s for the Commander, then 2 s of stable link. Not sent when USB insertion caused the wake, because that has its own startup press. |
 
 With both press switches enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first 30-minute interval expires. Turn it off for a stationary Auto press test.
 
