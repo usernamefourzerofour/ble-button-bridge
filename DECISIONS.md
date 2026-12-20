@@ -115,3 +115,7 @@ Use the existing MPU6886 configuration and read its accelerometer FIFO in bursts
 Use the two front button edges 200 ms apart only for scheduled single presses. The previous four notifications are a possible cause, not a confirmed diagnosis. Keep existing timing, skip behavior when disconnected, USB startup, manual enable, HA actions and other gestures. Cancel the pending release on disconnect.
 
 The owner requested an opt-in Commander connection LED. Persist the switch and keep the on-screen connection indicator independent.
+
+## 2026-12-20. Set Auto press to 5 minutes
+
+The vehicle sometimes reverts regen to 100% while driving, and the owner's action sets a fixed 50% level. A 30-minute interval leaves the wrong setting for too long. 0.1.32 applies 300 seconds once using a new saved flag (`interval_300_applied`) that replaces the 1800-second migration, so later HA edits still survive restarts.

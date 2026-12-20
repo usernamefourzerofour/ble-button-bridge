@@ -9,7 +9,7 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 | Press on USB power | On | Sends one single press after USB connection or a restart on USB, including firmware updates. A Bluetooth reconnect alone does not trigger a new press. |
 | USB press delay | 10 seconds | Waits 1–90 seconds after the Commander subscribes. A new subscription or initialization reply restarts the delay. |
 | Auto press | Off | Turning it on manually triggers a press immediately. After a restart it waits one full interval. |
-| Auto press interval | 1800 seconds | Sets the time between presses. Missed intervals while disconnected are skipped. |
+| Auto press interval | 300 seconds | Sets the time between presses. Missed intervals while disconnected are skipped. |
 | Auto press gesture | Press | Use single press. Double and long press are experimental and have failed in vehicle tests. |
 | Screen timeout | 30 seconds | Turns off the backlight. Set to 0 to keep the screen on. |
 | Power off on battery | On | Shuts down after unplugging USB. Reconnect USB during the countdown to cancel. |
@@ -19,7 +19,7 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 | Wake motion threshold | 16 | Raw sensor setting from 1 to 64. Higher values require stronger motion to wake. The previous firmware used 8. |
 | Motion wake press | Press | Gesture sent once when motion wakes the device from stationary sleep: Off, Press, Double press or Long press. Waits up to 120 s for the Commander, then 2 s of stable link. Not sent when USB insertion caused the wake, because that has its own startup press. |
 
-With both press switches enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first 30-minute interval expires. Turn it off for a stationary Auto press test.
+With both press switches enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first interval expires. Turn it off for a stationary Auto press test.
 
 ## Vibration logging
 

@@ -26,16 +26,16 @@ esphome:
             #endif
     - priority: -100
       then:
-        # A saved interval overrides initial_value. Apply 30 minutes once on upgrade.
+        # A saved interval overrides initial_value. Apply 5 minutes once on upgrade (0.1.32).
         - if:
             condition:
-              lambda: return !id(interval_1800_applied);
+              lambda: return !id(interval_300_applied);
             then:
               - number.set:
                   id: auto_press_interval
-                  value: 1800
-              - lambda: id(interval_1800_applied) = true;
-              - lambda: interval_1800_applied->update();  # Stage the restore flag before flushing flash.
+                  value: 300
+              - lambda: id(interval_300_applied) = true;
+              - lambda: interval_300_applied->update();  # Stage the restore flag before flushing flash.
               - lambda: global_preferences->sync();
         # Start restored schedules only after the interval and gesture have loaded.
         - lambda: id(press_controls_ready) = true;
@@ -53,7 +53,7 @@ api:
   reboot_timeout: 0s
 
 substitutions:
-  bridge_firmware_version: "0.1.31"
+  bridge_firmware_version: "0.1.32"
   bridge_button_id: SABRINASNS
 
 external_components:
@@ -136,7 +136,7 @@ esp32_ble_server:
         state: false
 
 globals:
-  - id: interval_1800_applied
+  - id: interval_300_applied
     type: bool
     restore_value: true
     initial_value: "false"
@@ -361,7 +361,7 @@ number:
     min_value: 5
     max_value: 86400
     step: 1
-    initial_value: 1800
+    initial_value: 300
     optimistic: true
     restore_value: true
 

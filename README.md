@@ -1,6 +1,6 @@
 # BLE Button Bridge
 
-Trigger a Commander button from Home Assistant using an M5StickC Plus running ESPHome. The M5Stick talks to the Commander over Bluetooth. It can also press once at power-up or repeat a press every 30 minutes, even away from home Wi-Fi.
+Trigger a Commander button from Home Assistant using an M5StickC Plus running ESPHome. The M5Stick talks to the Commander over Bluetooth. It can also press once at power-up or repeat a press every 5 minutes, even away from home Wi-Fi.
 
 ## Why I built this
 

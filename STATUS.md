@@ -2,6 +2,10 @@
 
 Updated 2026-12-17. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## Auto press every 5 minutes (0.1.32)
+
+Owner request (2026-12-20) after regen reverted to 100% while driving: the assigned action sets a fixed 50% level, so more frequent presses are safe. Firmware **0.1.32** changes the Auto press interval default from 1800 to 300 seconds and applies 300 once on upgrade with a new migration flag, as 0.1.16 did for 1800. Later edits in HA are kept across restarts. Validated with `esphome config` only.
+
 ## Motion wake press (0.1.31)
 
 The owner asked for a button press when motion wakes the device. Firmware **0.1.31** adds **Motion wake press** under Configuration (Off, Press, Double press, Long press; default Press, saved on the device). At boot after deep sleep it counts as a motion wake when GPIO35 woke the device, the MPU6886 shows a motion flag and the AXP192 reports no USB insertion. It waits up to 120 s for the Commander to subscribe, 2 s more, then sends Press through the 200 ms front-button tap used by the scheduled press, or the experimental double and long scripts. Validated with `esphome config` on ESPHome 2026.11.0; the existing USB press host test still passes. Not compiled or tested on hardware.
