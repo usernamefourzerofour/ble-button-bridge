@@ -2,7 +2,10 @@
 
 ## Regen setting reverts while driving
 
-Owner report (2026-12-20, while driving, Auto press set to an action that lowers regenerative braking to 50%): the companion app sometimes shows regen back at 100%, and the change is noticeable in the braking. Not yet known: whether the assigned action sets 50% or toggles between levels, the interval in use, and what precedes the revert (Autopilot, a stop, Park, a fixed time). Proposed: if the action sets a fixed level, shorten the interval so a revert lasts at most a minute or two. Longer term, read the actual level from the Commander (roadmap item 4) and press only when it differs.
+Owner report (2026-12-20, while driving, Auto press set to an action that lowers regenerative braking to 50%): the companion app sometimes shows regen back at 100%, and the change is noticeable in the braking. Owner report: the assigned action sets a fixed 50% level and is not a toggle, so a shorter interval is safe. Not yet known: the interval in use and what precedes the revert (Autopilot, a stop, Park, a fixed time). Proposed: if the action sets a fixed level, shorten the interval so a revert lasts at most a minute or two. Longer term, read the actual level and press only when it differs. Options, in proposed order:
+1. Connect to the Commander as the companion app does (BLE central on the M5 alongside the button server, service `5857a678-87c6-11eb-8dcd-0242ac130003`). First step: list its services in nRF Connect with the app closed, then capture app traffic while changing regen with an Android Bluetooth HCI snoop log. Risks: one-connection limit, app authentication, disturbing the app.
+2. Listen read-only on the vehicle CAN bus with a CAN transceiver on the ESP32 TWAI controller. Needs extra hardware, a tap point and the signal ID.
+3. Estimate from the M5 accelerometer: deceleration after lifting off the accelerator is stronger at 100% than at 50%. No extra hardware, but speed and pedal position are unknown, so only a heuristic.
 
 ## Verify motion wake press (0.1.31)
 
