@@ -1,5 +1,9 @@
 # Open work
 
+## Regen setting reverts while driving
+
+Owner report (2026-12-20, while driving, Auto press set to an action that lowers regenerative braking to 50%): the companion app sometimes shows regen back at 100%, and the change is noticeable in the braking. Not yet known: whether the assigned action sets 50% or toggles between levels, the interval in use, and what precedes the revert (Autopilot, a stop, Park, a fixed time). Proposed: if the action sets a fixed level, shorten the interval so a revert lasts at most a minute or two. Longer term, read the actual level from the Commander (roadmap item 4) and press only when it differs.
+
 ## Verify motion wake press (0.1.31)
 
 Park with a harmless action assigned and **Motion wake press** on Press. Use a 1-minute Stillness sleep delay. After sleep, move the device and check the log for `Motion wake: press armed` and `Motion wake: sending Press`, one action in the car and **Last wake reason** showing GPIO35 with a motion flag. Check that button B and USB insertion wakes do not send it, that Off disables it, and that the setting survives a restart. Record firmware and ESPHome versions.
