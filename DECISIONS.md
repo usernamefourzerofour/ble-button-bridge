@@ -119,3 +119,7 @@ The owner requested an opt-in Commander connection LED. Persist the switch and k
 ## 2026-12-20. Set Auto press to 5 minutes
 
 The vehicle sometimes reverts regen to 100% while driving, and the owner's action sets a fixed 50% level. A 30-minute interval leaves the wrong setting for too long. 0.1.32 applies 300 seconds once using a new saved flag (`interval_300_applied`) that replaces the 1800-second migration, so later HA edits still survive restarts.
+
+## 2026-12-22. Double press on USB removal
+
+Reuse the owner-confirmed Home Assistant **Double press** script without changing its six packets or timing. Trigger on USB loss after a powered session or a recorded removal on wake. Keep the saved switch independent of startup, Auto press and battery shutdown. Require an idle, subscribed Commander and recheck power before dispatch. Reserve the final second for the gesture. Suppress scheduled presses through shutdown and do not replay an interrupted transmission. A BLE send has no vehicle acknowledgement.

@@ -1,5 +1,9 @@
 # Open work
 
+## Verify double press on USB removal (0.1.33)
+
+Park with distinct harmless actions. Confirm the standard HA **Double press** once and note firmware and ESPHome versions. Unplug with CMD green and check for exactly one matching action before power-off, including with Wi-Fi absent. Verify no competing Auto press. Test USB return while waiting for the Commander, a disconnected Commander through shutdown, a battery-only start, removal during sleep and a saved off setting. Check that USB startup still works after reconnecting.
+
 ## Regen setting reverts while driving
 
 Owner report (2026-12-20, while driving, Auto press set to an action that lowers regenerative braking to 50%): the companion app sometimes shows regen back at 100%, and the change is noticeable in the braking. Owner report: the assigned action sets a fixed 50% level and is not a toggle, so a shorter interval is safe. Not yet known: the interval in use and what precedes the revert (Autopilot, a stop, Park, a fixed time). Proposed: if the action sets a fixed level, shorten the interval so a revert lasts at most a minute or two. Longer term, read the actual level and press only when it differs. Owner context (2026-12-20): an earlier chat concluded that the Commander is ESP32-based and that the companion app uses an encrypted connection (not verified in this repo), and the Commander can share the vehicle CAN bus over its own Wi-Fi hotspot. The owner does not expect the accelerometer idea to work. Options, in proposed order:
@@ -39,11 +43,11 @@ The owner confirmed the normal startup press after the 0.1.23 change. Test disco
 
 With the vehicle parked, USB power stable and a harmless action selected, keep Wi-Fi unavailable for over 30 minutes. Confirm no fallback SSID appears, no extra startup press occurs around 15 minutes, and the scheduled press runs at the configured interval (300 seconds by default) with the Commander ready. Repeat with Wi-Fi available but no API clients. Restore connectivity and check HA reconnects without a restart.
 
-## 1. Verify the double- and long-press BLE sequences
+## 1. Gesture diagnostics if a regression occurs
 
 Start with [the 0.1.11 tests](esphome/README.md#gesture-tests-0111). Record firmware and ESPHome versions, packet delays and vehicle actions for S1–S3, then D1–D4 and L1–L4. Compare with the regular HA buttons below.
 
-Regular HA candidates implemented in firmware 0.1.6. Build and hardware result pending. Keep pairing and the physical button path as the baseline. With the car parked and the screen showing `Commander ready`, assign a known-working action such as cabin lights to one gesture at a time. Trigger the HA button once per trial.
+The owner confirmed both regular HA gestures on 2026-12-22. The current sequences were introduced in 0.1.6. Keep pairing and the physical button path as the baseline. With the car parked and the screen showing `Commander ready`, assign a known-working action such as cabin lights to one gesture at a time. Trigger the HA button once per trial.
 
 - Double press: `01 → 00 → 01 → 00 → C1 02 → 00`. The five gaps are 100, 150, 100, 10 and 10 ms. Expect six `Double press TX` log lines.
 - Long press: `01 → C3 01 → 00`. The gaps are 1000 and 10 ms. Expect three `Long press TX` log lines.
@@ -66,7 +70,7 @@ Prior test on 0.1.10 (owner report and log, 2026-12-14): unplugging USB started 
 
 ## 5. Connect the physical button
 
-Once the BLE sequence for each gesture works, connect the physical button to the validated implementation. Retest single, double and long presses and confirm one action per gesture.
+Test the physical front button separately. Check single, double and long presses for one action per gesture before changing the raw down/up mapping.
 
 ## 6. Revisit hold-to-pair separately
 

@@ -11,7 +11,7 @@
 #   - the screen turns on at power-up and shows Commander and Wi-Fi status
 #   - the screen turns off after "Screen timeout" seconds; the side button (B, G39),
 #     the front button or a Commander connect/disconnect wakes it. Everything else keeps running.
-#   - powers itself off when USB power has been gone for "Battery shutdown delay" seconds.
+#   - sends one Double press on USB removal, then powers off after "Battery shutdown delay".
 #     Plugging USB back in turns it on again (AXP192 power-on on input insertion).
 # Keep it on USB power: the 120 mAh battery only lasts a few hours.
 
@@ -87,7 +87,7 @@ interval:
       - lambda: |-
           if (!id(imu_ok) || !id(sleep_when_still).state || id(park_device).is_running()) return;
           if (!id(motion_monitor).poll(id(bus_i2c), millis())) return;
-          if (!id(external_power).has_state() || id(battery_shutdown).is_running() ||
+          if (!id(external_power).has_state() || id(battery_shutdown).is_running() || id(usb_removal_active) ||
               id(press_single).is_running() || id(press_double).is_running() ||
               id(press_long).is_running() || id(bridge_link)->usb_sending() || id(front_button).state || id(side_button).state ||
               id(motion_wake_press).is_running()) return;
@@ -157,9 +157,9 @@ esphome:
               if (irq & 0x40) report += " Y";
               if (irq & 0x20) report += " Z";
             } else report += " | No motion flag";
-            // USB insertion has its own startup press, so only count pure motion wakes.
+            // Both USB edges have their own actions. Never send a second action for the same wake.
             id(motion_wake) = wake == ESP_SLEEP_WAKEUP_EXT0 && imu_read && (irq & 0xE0) &&
-                              ok && !(events & 0x48);
+                              ok && !(events & 0x6C);
           } else {
             const auto reset = esp_reset_reason();
             id(boot_report) = reset == ESP_RST_POWERON ? "Power on" :
@@ -251,7 +251,7 @@ display:
       const bool wifi_ok = wifi::global_wifi_component->is_connected();
       const bool ha_ok = api::global_api_server && api::global_api_server->is_connected();
       const bool shutdown = id(battery_shutdown).is_running();
-      const bool timer = shutdown || (id(auto_press).state && !id(usb_press_pending));
+      const bool timer = shutdown || (id(auto_press).state && !id(usb_press_pending) && !id(usb_removal_active));
       const Color bg(4, 9, 17), track(32, 49, 66), muted(151, 174, 197), white(239, 248, 255);
       const Color mint(31, 246, 185), amber(255, 171, 43), red(255, 69, 73), cyan(49, 201, 255);
       const Color link = ready ? mint : amber;
@@ -416,6 +416,8 @@ binary_sensor:
     device_class: plug
     entity_category: diagnostic
     on_press:
+      - script.stop: usb_removal_press
+      - lambda: id(usb_removal_active) = false;
       - lambda: id(usb_power_seen) = true;
       - script.stop: battery_shutdown
       - script.execute: screen_wake
@@ -427,6 +429,16 @@ binary_sensor:
             lambda: return id(power_off_on_battery).state && id(usb_power_seen);
           then:
             - script.execute: battery_shutdown
+      # The initial battery reading also triggers on_release. Require a real USB session.
+      - if:
+          condition:
+            lambda: return id(usb_power_seen) && id(double_on_usb_removal).state;
+          then:
+            - script.stop: motion_wake_press
+            - script.execute:
+                id: usb_removal_press
+                deadline: !lambda |-
+                  return id(battery_shutdown).is_running() ? id(shutdown_at_ms) - 1000U : millis() + 30000U;
       - script.execute: screen_wake
   # Side button B: only wakes the screen, sends nothing to the Commander
   - platform: gpio
@@ -577,7 +589,8 @@ script:
                           };
                           if (!id(sleep_when_still).state || !id(motion_monitor).valid())
                             return cancel("timer or switch changed");
-                          if (id(battery_shutdown).is_running()) return cancel("battery shutdown active");
+                          if (id(battery_shutdown).is_running() || id(usb_removal_active))
+                            return cancel("USB removal active");
                           if (id(front_button).state || id(side_button).state || id(press_single).is_running() ||
                               id(press_double).is_running() || id(press_long).is_running() || id(bridge_link)->usb_sending())
                             return cancel("button active");
@@ -657,6 +670,41 @@ script:
             - logger.log:
                 level: WARN
                 format: "Motion wake: press skipped, Commander not ready within 120 s"
+  # Reserve the last second of the countdown for the 370 ms gesture and BLE delivery.
+  # With battery shutdown disabled, wait at most 30 s for a receiver.
+  - id: usb_removal_press
+    mode: single
+    parameters:
+      deadline: uint32_t
+    then:
+      - lambda: id(usb_removal_active) = true;
+      - delay: 400ms  # Ignore brief power dropouts and separate the gesture from a recent tap.
+      - wait_until:
+          condition:
+            lambda: |-
+              return int32_t(deadline - millis()) <= 0 ||
+                     (id(bridge_link)->usb_ready(1) && !id(front_button).state &&
+                      !id(interval_tap).is_running() && !id(press_single).is_running() &&
+                      !id(press_double).is_running() && !id(press_long).is_running());
+      - lambda: |-
+          if (int32_t(deadline - millis()) <= 0) {
+            ESP_LOGW("bridge", "USB removal: skipped double press, Commander unavailable or busy");
+            return;
+          }
+          // USB polling is only once a second. Recheck the hardware before sending.
+          const uint8_t reg = 0x00;
+          uint8_t power = 0;
+          if (id(bus_i2c)->write_readv(0x34, &reg, 1, &power, 1) != i2c::ERROR_OK || (power & 0xA0)) {
+            ESP_LOGW("bridge", "USB removal: skipped double press, power loss not confirmed");
+            return;
+          }
+          ESP_LOGI("bridge", "USB removal: sending double press");
+          id(press_double).execute();
+      # No retries. Let an in-flight gesture finish even if USB returns.
+      - wait_until:
+          condition:
+            lambda: return !id(press_double).is_running() && !id(battery_shutdown).is_running();
+      - lambda: id(usb_removal_active) = false;
   # Only an actual USB rising edge (or first reading at boot) arms this script.
   # Do not fire again on a Bluetooth reconnect during the same power session.
   - id: usb_start_press
@@ -740,6 +788,11 @@ script:
           args: [id(battery_shutdown_delay).state]
       - lambda: id(shutdown_at_ms) = millis() + (uint32_t) (id(battery_shutdown_delay).state * 1000.0f);
       - delay: !lambda return (uint32_t) (id(battery_shutdown_delay).state * 1000.0f);
+      # Bound the extra wait if the scheduler was delayed during the send.
+      - wait_until:
+          condition:
+            lambda: return !id(usb_removal_active) || !id(press_double).is_running();
+          timeout: 2s
       - if:
           condition:
             lambda: return !id(external_power).state && id(power_off_on_battery).state;
@@ -819,6 +872,18 @@ switch:
     turn_off_action:
       - script.stop: usb_start_press
       - lambda: id(usb_press_pending) = false;
+  - platform: template
+    id: double_on_usb_removal
+    name: Double press on USB removal
+    icon: mdi:power-plug-off
+    entity_category: config
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_ON
+    on_state:
+      - lambda: global_preferences->sync();
+    turn_off_action:
+      - script.stop: usb_removal_press
+      - lambda: id(usb_removal_active) = false;
   - platform: template
     id: power_off_on_battery
     name: Power off on battery

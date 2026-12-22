@@ -53,7 +53,7 @@ api:
   reboot_timeout: 0s
 
 substitutions:
-  bridge_firmware_version: "0.1.32"
+  bridge_firmware_version: "0.1.33"
   bridge_button_id: SABRINASNS
 
 external_components:
@@ -147,6 +147,10 @@ globals:
   - id: usb_press_pending
     type: bool
     initial_value: "false"
+  # Reserve the sender during unplug and the remaining shutdown countdown.
+  - id: usb_removal_active
+    type: bool
+    initial_value: "false"
   # millis() of the next auto press (for a display countdown)
   - id: auto_press_next_ms
     type: uint32_t
@@ -163,7 +167,7 @@ script:
     then:
       - if:
           condition:
-            lambda: return !id(usb_press_pending);
+            lambda: return !id(usb_press_pending) && !id(usb_removal_active);
           then:
             - if:
                 condition:
@@ -207,7 +211,7 @@ script:
       - if:
           condition:
             lambda: |-
-              return !id(usb_press_pending) && id(bridge_link)->ready_for_press() &&
+              return !id(usb_press_pending) && !id(usb_removal_active) && id(bridge_link)->ready_for_press() &&
                      id(bridge_link)->idle_for_press() && !id(press_single).is_running() &&
                      !id(press_double).is_running() && !id(press_long).is_running();
           then:
@@ -249,7 +253,7 @@ script:
                 value: [0x00]
             - ble_server.characteristic.notify:
                 id: notify_char
-  # Experimental HA double press (0.1.6): two taps, the gesture, then 00 like the working single press.
+  # Shared by the HA button and USB removal. Keep the tested packet timing.
   - id: press_double
     mode: queued
     then:
@@ -260,7 +264,7 @@ script:
             - logger.log:
                 level: INFO
                 tag: bridge
-                format: "Testing double press sequence"
+                format: "Sending double press sequence"
             - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x01});
             - delay: 100ms
             - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x00});
@@ -272,7 +276,7 @@ script:
             - lambda: id(bridge_link)->send_gesture_packet("Double press", {0xC1, 0x02});
             - delay: 10ms
             - lambda: id(bridge_link)->send_gesture_packet("Double press", {0x00});
-  # Experimental HA long press (0.1.6): down, hold, the gesture, then 00 like the working single press.
+  # HA long press: down, hold, the gesture, then 00 like the working single press.
   - id: press_long
     mode: queued
     then:
@@ -283,7 +287,7 @@ script:
             - logger.log:
                 level: INFO
                 tag: bridge
-                format: "Testing long press sequence"
+                format: "Sending long press sequence"
             - lambda: id(bridge_link)->send_gesture_packet("Long press", {0x01});
             - delay: 1000ms
             - lambda: id(bridge_link)->send_gesture_packet("Long press", {0xC3, 0x01});

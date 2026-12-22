@@ -7,19 +7,28 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 | Setting | Default | What it does |
 | --- | --- | --- |
 | Press on USB power | On | Sends one single press after USB connection or a restart on USB, including firmware updates. A Bluetooth reconnect alone does not trigger a new press. |
+| Double press on USB removal | On | Sends the same gesture as **Double press** in Home Assistant once when USB power is lost. Works independently of **Auto press** and **Press on USB power**. |
 | USB press delay | 10 seconds | Waits 1–90 seconds after the Commander subscribes. A new subscription or initialization reply restarts the delay. |
 | Auto press | Off | Turning it on manually triggers a press immediately. After a restart it waits one full interval. |
 | Auto press interval | 300 seconds | Sets the time between presses. Missed intervals while disconnected are skipped. |
-| Auto press gesture | Press | Use single press. Double and long press are experimental and have failed in vehicle tests. |
+| Auto press gesture | Press | Select Press, Double press or Long press. The last two use the corresponding Home Assistant button sequences. |
 | Screen timeout | 30 seconds | Turns off the backlight. Set to 0 to keep the screen on. |
 | Power off on battery | On | Shuts down after unplugging USB. Reconnect USB during the countdown to cancel. |
 | Battery shutdown delay | 30 seconds | Sets the time from unplugging USB to shutdown. |
 | Sleep when stationary | On | Enables the motion-based sleep timer, even on USB. |
 | Stillness sleep delay | 10 minutes | Set 1–120 minutes in whole minutes. Changing the value restarts the countdown. |
 | Wake motion threshold | 16 | Raw sensor setting from 1 to 64. Higher values require stronger motion to wake. The previous firmware used 8. |
-| Motion wake press | Press | Gesture sent once when motion wakes the device from stationary sleep: Off, Press, Double press or Long press. Waits up to 120 s for the Commander, then 2 s of stable link. Not sent when USB insertion caused the wake, because that has its own startup press. |
+| Motion wake press | Press | Gesture sent once when motion wakes the device from stationary sleep: Off, Press, Double press or Long press. Waits up to 120 s for the Commander, then 2 s of stable link. USB insertion and removal have their own actions and take priority over motion. |
 
-With both press switches enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first interval expires. Turn it off for a stationary Auto press test.
+With **Auto press** and **Press on USB power** enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first interval expires. Turn it off for a stationary Auto press test.
+
+## Unplugging USB
+
+Starting with 0.1.33, the M5Stick waits 400 ms after detecting USB loss, checks that the Commander is ready and verifies that USB power is still absent. It sends one **Double press** as soon as possible. A battery-only start does not trigger it. A USB removal reported by the power chip on wake takes priority over a motion wake press.
+
+If the Commander is busy or disconnected, the M5Stick waits until one second before the shutdown deadline. If the link is still unavailable, shutdown proceeds without the gesture. Reconnecting USB cancels a pending gesture and shutdown. A gesture that has already started can finish and is never retried. Auto press pauses during this sequence and the rest of the shutdown countdown.
+
+With **Power off on battery** disabled, the bridge still tries the double press and waits up to 30 seconds for the Commander. Turn off **Double press on USB removal** to disable just this action.
 
 ## Vibration logging
 

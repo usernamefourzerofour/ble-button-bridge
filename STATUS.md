@@ -1,6 +1,12 @@
 # Project status
 
-Updated 2026-12-17. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
+Updated 2026-12-22. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
+
+## Double press on USB removal (0.1.33)
+
+On 2026-12-22 the owner confirmed that the regular **Double press** and **Long press** buttons in Home Assistant both worked with the Commander. The installed bridge and ESPHome versions were not reported. This result applies to the Home Assistant buttons. Physical double and long presses still need verification.
+
+Firmware **0.1.33** calls the same Double press script on confirmed USB removal. The new saved switch defaults to on. ESPHome 2026.11.3 validated and compiled the M5StickC Plus example using a local Git mirror. Host tests passed for unplug handling, startup, motion and vibration. The unplug action still needs a vehicle test.
 
 ## Auto press every 5 minutes (0.1.32)
 
@@ -95,7 +101,7 @@ Firmware **0.1.6** replaces the untested 0.1.5 double-press candidate and adds a
 
 Evidence is the owner-provided ESPHome log from 2026-11-22, lines 167–176, 188–189, 224–229, 250 and 264–279, plus the owner's reported app and vehicle observations. The attachment stays outside the repo because it contains local network identifiers. Hardware observations are distinct from code review and earlier simulated timing checks.
 
-## Current diagnosis
+## Earlier gesture diagnosis (0.1.4)
 
 The failed 0.1.4 HA double-press test bypasses the physical click detector. In [the ESPHome scripts](esphome/ble-button.yaml), HA single sends `01 → 00 → C1 01 → 00`, whereas 0.1.4 HA double sends `C1 02` by itself and HA long sends `C3 01` by itself. These sequences come from the [reference implementation](https://github.com/Beat-YT/s3xy-virtual-button). Compatibility of the standalone double and long notifications with this Commander setup remains unverified. The app's press animation shows a press indication, with gesture classification and action execution still separate.
 

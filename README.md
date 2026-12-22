@@ -1,6 +1,6 @@
 # BLE Button Bridge
 
-Trigger a Commander button from Home Assistant using an M5StickC Plus running ESPHome. The M5Stick talks to the Commander over Bluetooth. It can also press once at power-up or repeat a press every 5 minutes, even away from home Wi-Fi.
+Trigger a Commander button from Home Assistant using an M5StickC Plus running ESPHome. The M5Stick talks to the Commander over Bluetooth. It can also press once at power-up, repeat a press every 5 minutes and send a double press when USB power is removed, even away from home Wi-Fi.
 
 ## Why I built this
 
@@ -28,13 +28,15 @@ packages:
 
 ## Pair and test
 
-**Press on USB power is on by default.** The bridge can send a press after installation or pairing. For a manual test, turn it off in Home Assistant before pairing and leave **Auto press** off.
+**Press on USB power** and **Double press on USB removal** are on by default. The bridge can send a single press after installation or pairing and a double press when unplugged. For a manual test, turn both off in Home Assistant before pairing and leave **Auto press** off.
 
 1. With the car parked and awake, place the M5Stick near the Commander. In the Enhance Auto app, open **Buttons → Add Button**. Skip this step if the Commander is already paired.
 2. Assign a harmless, easy-to-see action to a single press. Wait for **READY** on the M5Stick.
 3. Open the device in Home Assistant and select **Press**. Check that the action runs once.
 
 To test startup, enable **Press on USB power**, unplug USB, wait for the device to power off and reconnect it. Watch the bottom right corner for **TX WAIT**, a 10-second countdown once connected, then **TX DONE**. Check the actual response in the car. TX DONE only confirms that the local script finished.
+
+To test removal, assign a harmless, distinct action to **Double press**. Check it once in Home Assistant. Enable **Double press on USB removal**, wait for the green **CMD** dot and unplug USB. The same action should run once during the power-off countdown.
 
 See [settings and troubleshooting](esphome/README.md) for Auto press, sleep, display indicators and updates.
 
