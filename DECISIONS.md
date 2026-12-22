@@ -106,7 +106,7 @@ Capture the ESP32 wake source, AXP192 power events and MPU6886 motion flags at b
 
 The X-axis flag after sleep warrants a controlled threshold test. Keep all axes active and leave the awake motion algorithm unchanged. Use a raw range of 1–64 for tuning, with 16 as a trial default and 8 available to reproduce the previous behavior.
 
-## 2026-12-15. Opt-in vibration logging
+## 2026-12-15. Opt-in vibration logging (superseded by 0.1.35)
 
 Use the existing MPU6886 configuration and read its accelerometer FIFO in bursts. Aggregate active windows and retain one high-peak clip per block. Limit persistent records to 32 without changing the partition table. Keep the native API and Home Assistant History workflow. Delivery is best effort, with replay and checksum verification. The local analyzer is a statistical comparison tool. Speed and wheel order are unavailable. No cloud analysis or automatic vehicle actions are attached to the measurements.
 
@@ -127,3 +127,7 @@ Reuse the owner-confirmed Home Assistant **Double press** script without changin
 ## 2026-12-22. Select USB gestures independently
 
 0.1.34 replaces the two USB switches with saved dropdowns. Default to Press on connection and Double press on removal. Read the old switch preferences before the first USB sample and preserve explicit opt-outs only when no selection has been saved. Keep option order stable because ESPHome persists the selected index. Use the existing 150 ms USB tap for Press and the regular Home Assistant scripts for Double press and Long press. Let a started gesture finish independently of cable changes. Reserve 1.5 seconds before shutdown for the longest sequence.
+
+## 2026-12-22. Remove vibration diagnostics
+
+The owner requested removal of vibration diagnostics. Remove the recorder, storage and transfer code, its Home Assistant entities and the offline analysis tools. Keep motion detection for stationary sleep and wake gestures. Leave previously saved data untouched.

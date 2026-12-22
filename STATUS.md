@@ -2,6 +2,12 @@
 
 Updated 2026-12-22. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## Remove vibration diagnostics (0.1.35)
+
+The M5StickC Plus no longer records, stores or transfers vibration samples. The nine related Home Assistant entities and the offline viewer have been removed. The MPU6886 still handles stationary sleep and motion wake. The firmware does not erase existing records on the device or in Home Assistant.
+
+ESPHome 2026.11.3 validated the example with a local Git mirror. Comparing generated code against 0.1.34 confirmed the other entity keys are unchanged. USB startup, all 16 USB gesture combinations and stillness tests passed on the host. Physical verification is pending.
+
 ## Selectable USB gestures (0.1.34)
 
 The M5StickC Plus now has independent **USB connect gesture** and **USB disconnect gesture** selectors. Defaults are **Press** and **Double press** respectively. Both support **Off**, **Press**, **Double press** and **Long press**. A saved disabled switch from an earlier version maps to **Off** unless a selection already exists.
@@ -26,7 +32,7 @@ The owner asked for a button press when motion wakes the device. Firmware **0.1.
 
 The owner reported a missed 30-minute action while the connection indicator was green. The physical button worked. The installed version and ESPHome build for that drive are unknown. No live trace was available. The scheduled Press now uses the front button path for 200 ms. The Commander connection LED switch defaults to off and restores the saved selection. The display indicator stays independent. Hardware verification is pending.
 
-## Experimental vibration logger
+## Experimental vibration logger (removed in 0.1.35)
 
 Firmware **0.1.29** adds opt-in USB-powered MPU6886 vibration logging, a bounded local store, ESPHome text sensor transfer and an offline HTML viewer. ESPHome 2026.11.3 compiled the package using a local Git mirror. Host tests covered known-frequency data, storage, queue rollover, reconnect and replay. A browser test decoded the synthetic HA-style CSV and exported summary and XYZ data. Existing motion and USB press tests passed. Real FIFO timing, available NVS space, Recorder retention, BLE coexistence and use in the car remain unverified.
 

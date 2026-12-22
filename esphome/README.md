@@ -32,10 +32,6 @@ If the Commander is busy or disconnected, the M5Stick waits until 1.5 seconds be
 
 With **Power off on battery** disabled, the bridge still waits up to 30 seconds for the Commander. Set **USB disconnect gesture** to **Off** to disable just this action.
 
-## Vibration logging
-
-Firmware 0.1.29 adds **Vibration logging** under Configuration. It is off by default. Enable it on USB power and select **Save vibration sample** for a test clip. Use the [recording and CSV guide](../analysis/README.md) to review offline trips in Home Assistant and export data for analysis.
-
 ## Reading the screen
 
 ![Simulated M5StickC Plus screens](display-preview.png)

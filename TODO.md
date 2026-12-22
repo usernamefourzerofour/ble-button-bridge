@@ -1,5 +1,9 @@
 # Open work
 
+## Verify 0.1.35 on the M5StickC Plus
+
+Check that the device no longer reports vibration entities. Confirm the saved USB selections, Auto press interval and stillness settings after the update. Verify sleep and motion wake on hardware and record the ESPHome version.
+
 ## Verify USB gesture selectors (0.1.34)
 
 Record bridge and ESPHome versions. With the car parked, assign distinct harmless actions. Confirm the defaults on a fresh install and Off after upgrading a disabled switch. Select Long press for connection and Press for removal, power cycle, check one action per event and confirm both selections survived. Check that either Off choice cancels only its own pending gesture. Restore the desired selections. For the default removal gesture also run the checks below.
@@ -23,9 +27,7 @@ Park with a harmless action assigned and **Motion wake press** on Press. Use a 1
 
 Park with a harmless action assigned. Record firmware and ESPHome versions. Check one action per scheduled Press, distinct from manual enable or USB startup. Check release if Auto press is disabled during a tap. Restore the original interval. Check that the LED defaults off, responds immediately to the switch while connected, goes dark on disconnect and respects the selection after reboot.
 
-## Verify vibration logging (0.1.29)
-
-Follow the [first test](analysis/README.md#first-test) on USB. Check RMS at rest, clip orientation, FIFO errors and stable USB startup presses. Disconnect Wi-Fi during recording, restore it, export Vibration archive from History and verify that the viewer reports complete records. Test a power cycle, a stationary sleep and a replay. Compare several drives using the same rigid mount before interpreting changes.
+## Verify OTA after a power cycle
 
 Check that 0.1.22 survives a USB power cycle after installation. Keep power connected for 90 seconds for the baseline. Separately test a fresh OTA installation with a normal timed shutdown before 60 seconds. Check logs for rollback and verify Commander pairing. Repeat the USB startup test below.
 
