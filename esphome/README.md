@@ -6,8 +6,8 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Press on USB power | On | Sends one single press after USB connection or a restart on USB, including firmware updates. A Bluetooth reconnect alone does not trigger a new press. |
-| Double press on USB removal | On | Sends the same gesture as **Double press** in Home Assistant once when USB power is lost. Works independently of **Auto press** and **Press on USB power**. |
+| USB connect gesture | Press | Sends the chosen gesture once after USB connection or a restart on USB, including firmware updates. A Bluetooth reconnect alone does not trigger a new press. |
+| USB disconnect gesture | Double press | Sends the chosen gesture once when USB power is lost. Works independently of **Auto press** and **USB connect gesture**. |
 | USB press delay | 10 seconds | Waits 1–90 seconds after the Commander subscribes. A new subscription or initialization reply restarts the delay. |
 | Auto press | Off | Turning it on manually triggers a press immediately. After a restart it waits one full interval. |
 | Auto press interval | 300 seconds | Sets the time between presses. Missed intervals while disconnected are skipped. |
@@ -20,15 +20,17 @@ Open **Settings → Devices & services → ESPHome** in Home Assistant and selec
 | Wake motion threshold | 16 | Raw sensor setting from 1 to 64. Higher values require stronger motion to wake. The previous firmware used 8. |
 | Motion wake press | Press | Gesture sent once when motion wakes the device from stationary sleep: Off, Press, Double press or Long press. Waits up to 120 s for the Commander, then 2 s of stable link. USB insertion and removal have their own actions and take priority over motion. |
 
-With **Auto press** and **Press on USB power** enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first interval expires. Turn it off for a stationary Auto press test.
+Under **Configuration**, choose **Off**, **Press**, **Double press** or **Long press** independently for each USB event. **Press** uses the 150 ms front button tap. The other two gestures use the same scripts as their Home Assistant buttons. Choosing a value does not send a press. If an event is already waiting for the Commander, the latest choice applies. **Off** cancels that wait and leaves power management unchanged.
+
+With **Auto press** and **USB connect gesture** enabled, the regular interval starts after the startup press. **Sleep when stationary** can put a stationary device to sleep before the first interval expires. Turn it off for a stationary Auto press test.
 
 ## Unplugging USB
 
-Starting with 0.1.33, the M5Stick waits 400 ms after detecting USB loss, checks that the Commander is ready and verifies that USB power is still absent. It sends one **Double press** as soon as possible. A battery-only start does not trigger it. A USB removal reported by the power chip on wake takes priority over a motion wake press.
+The M5Stick waits 400 ms after detecting USB loss, checks that the Commander is ready and verifies that USB power is still absent. It sends the selected gesture once as soon as possible. A battery-only start does not trigger it. A USB removal reported by the power chip on wake takes priority over a motion wake press.
 
-If the Commander is busy or disconnected, the M5Stick waits until one second before the shutdown deadline. If the link is still unavailable, shutdown proceeds without the gesture. Reconnecting USB cancels a pending gesture and shutdown. A gesture that has already started can finish and is never retried. Auto press pauses during this sequence and the rest of the shutdown countdown.
+If the Commander is busy or disconnected, the M5Stick waits until 1.5 seconds before the shutdown deadline to allow time for a long press. If the link is still unavailable, shutdown proceeds without the gesture. Reconnecting USB cancels a pending gesture and shutdown. A gesture that has already started can finish and is never retried. Auto press pauses during this sequence and the rest of the shutdown countdown.
 
-With **Power off on battery** disabled, the bridge still tries the double press and waits up to 30 seconds for the Commander. Turn off **Double press on USB removal** to disable just this action.
+With **Power off on battery** disabled, the bridge still waits up to 30 seconds for the Commander. Set **USB disconnect gesture** to **Off** to disable just this action.
 
 ## Vibration logging
 
@@ -45,15 +47,17 @@ The large **NEXT PRESS IN** timer is for Auto press. **POWER OFF IN** counts dow
 | Display | Meaning |
 | --- | --- |
 | TX WAIT | Waiting for the Commander to enable notifications. |
-| TX 10s | Counting down to a single press. |
+| TX 10s | Counting down to the selected USB connect gesture. |
 | TX BUSY | Waiting for the sender to become available. |
-| TX DONE | The bridge finished the local tap. Check whether the car responded. |
+| TX DONE | The bridge finished the local gesture. Check whether the car responded. |
 | TX FAIL | The transmission was interrupted. |
-| TX OFF | Press on USB power is disabled. |
+| TX OFF | USB connect gesture is set to Off. |
 | NO USB | The device is running on battery. |
 | RESUME | The device woke up without a new USB connection. |
 
 ## Updating an existing device
+
+In 0.1.34, **USB connect gesture** and **USB disconnect gesture** replace the **Press on USB power** and **Double press on USB removal** switches. A saved disabled switch carries over as **Off**. A saved selection takes priority on later boots. If an automation used either switch, update it to use the corresponding select entity and `select.select_option`.
 
 Use the [package block in the setup guide](../README.md#set-up-the-m5stickc-plus-in-home-assistant). Keep your device name and credentials. If you previously customized the 10-byte button ID, copy the same value to `bridge_button_id` under `substitutions`.
 
@@ -67,7 +71,7 @@ ESPHome normally confirms a new image after one minute. Earlier packages could c
 
 ## If the Commander never becomes ready
 
-Open **Logs** in ESPHome Device Builder. Look for `Commander connected` followed by `Commander notifications enabled`. A previously paired Commander may skip the initialization request. From 0.1.23 the startup press uses the physical front button path with a 150 ms hold. Check for `Front button down` and `Front button up` in the logs. If the countdown finishes and nothing happens, compare with a short tap on the front button.
+Open **Logs** in ESPHome Device Builder. Look for `Commander connected` followed by `Commander notifications enabled`. A previously paired Commander may skip the initialization request. For **Press**, the startup gesture uses the physical front button path with a 150 ms hold. Check for `Front button down` and `Front button up` in the logs. If the countdown finishes and nothing happens, compare with a short tap on the front button.
 
 ## Driving without Wi-Fi
 

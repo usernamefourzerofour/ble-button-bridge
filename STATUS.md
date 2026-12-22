@@ -2,6 +2,12 @@
 
 Updated 2026-12-22. Active hardware is the M5StickC Plus with ESPHome 2026.11.0 and Commander. The installation guide covers the M5StickC Plus YAML in Home Assistant’s ESPHome Device Builder. The bridge uses the native ESPHome API.
 
+## Selectable USB gestures (0.1.34)
+
+The M5StickC Plus now has independent **USB connect gesture** and **USB disconnect gesture** selectors. Defaults are **Press** and **Double press** respectively. Both support **Off**, **Press**, **Double press** and **Long press**. A saved disabled switch from an earlier version maps to **Off** unless a selection already exists.
+
+ESPHome 2026.11.3 validated and compiled the example using a local Git mirror. Host tests exercised all 16 gesture pairs, cancellation guards, the single tap, timing, motion and vibration. A separate simulation checked migration against the previous entity keys and saved selections. Hardware checks for persistence and execution on each USB event are pending.
+
 ## Double press on USB removal (0.1.33)
 
 On 2026-12-22 the owner confirmed that the regular **Double press** and **Long press** buttons in Home Assistant both worked with the Commander. The installed bridge and ESPHome versions were not reported. This result applies to the Home Assistant buttons. Physical double and long presses still need verification.

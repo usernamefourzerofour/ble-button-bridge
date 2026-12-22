@@ -123,3 +123,7 @@ The vehicle sometimes reverts regen to 100% while driving, and the owner's actio
 ## 2026-12-22. Double press on USB removal
 
 Reuse the owner-confirmed Home Assistant **Double press** script without changing its six packets or timing. Trigger on USB loss after a powered session or a recorded removal on wake. Keep the saved switch independent of startup, Auto press and battery shutdown. Require an idle, subscribed Commander and recheck power before dispatch. Reserve the final second for the gesture. Suppress scheduled presses through shutdown and do not replay an interrupted transmission. A BLE send has no vehicle acknowledgement.
+
+## 2026-12-22. Select USB gestures independently
+
+0.1.34 replaces the two USB switches with saved dropdowns. Default to Press on connection and Double press on removal. Read the old switch preferences before the first USB sample and preserve explicit opt-outs only when no selection has been saved. Keep option order stable because ESPHome persists the selected index. Use the existing 150 ms USB tap for Press and the regular Home Assistant scripts for Double press and Long press. Let a started gesture finish independently of cable changes. Reserve 1.5 seconds before shutdown for the longest sequence.

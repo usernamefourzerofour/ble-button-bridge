@@ -7,7 +7,8 @@ root = Path(__file__).resolve().parents[1]
 header = (root / "esphome/components/button_ble_security/button_ble_security.h").read_text()
 package = (root / "esphome/m5stickc-plus.yaml").read_text()
 startup = package.split("  - id: usb_start_press\n")[1].split("  - id: screen_backlight")[0]
-assert startup.count("->begin_usb_press()") == 1
+assert startup.count("id(send_usb_gesture).execute(id(usb_connect_gesture).active_index().value_or(0))") == 1
+assert package.count("->begin_usb_press()") == 1
 assert "script.execute: press_single" not in startup
 assert "->usb_ready(" in startup
 assert header.count("this->finish_usb_press(false);") == 2  # disconnect and unsubscribe
@@ -78,6 +79,19 @@ int main() {
   boot.finish_usb_press(false);
   assert(!boot.pending && !boot.usb_sent() && !boot.usb_sending());
   assert(boot.radio.packets.size() == 3);
+
+  // The multi-packet scripts own the sender until their last packet or a disconnect.
+  boot.front_button_down_ = false;  // The GATT disconnect handler clears this after cancelling the tap.
+  boot.track_usb_gesture();
+  assert(boot.usb_sending() && !boot.usb_ready(0));
+  boot.set_front_button(true);
+  assert(boot.radio.packets.size() == 3);
+  boot.finish_usb_press(true);
+  assert(boot.usb_sent() && boot.usb_ready(0));
+  boot.track_usb_gesture();
+  boot.finish_usb_press(false);
+  boot.finish_usb_press(true); // script cleanup must not overwrite an interruption
+  assert(!boot.usb_sending() && !boot.usb_sent());
 }
 """
 with tempfile.TemporaryDirectory() as tmp:

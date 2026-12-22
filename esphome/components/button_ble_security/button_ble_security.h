@@ -168,16 +168,15 @@ class ButtonBLESecurity : public Component {
     return elapsed >= seconds * 1000U ? 0U : (seconds * 1000U - elapsed + 999U) / 1000U;
   }
   bool usb_ready(unsigned seconds) const {
-    return this->idle_for_press() && !this->pending_init_ && !this->usb_wait_seconds(seconds);
+    return this->idle_for_press() && !this->usb_tx_ && !this->pending_init_ && !this->usb_wait_seconds(seconds);
   }
   bool usb_sending() const { return this->usb_tx_; }
   bool usb_sent() const { return this->usb_result_ == USB_SENT; }
   const char *usb_result() const { return this->usb_result_; }
   void begin_usb_press() {
     if (!this->idle_for_press()) return;
-    this->usb_tx_ = true;
-    this->usb_result_ = "Sending";
-    ESP_LOGI("bridge", "USB startup: front button tap after %lu ms of stable BLE",
+    this->track_usb_gesture();
+    ESP_LOGI("bridge", "USB: front button tap after %lu ms of stable BLE",
              static_cast<unsigned long>(millis() - this->usb_quiet_since_));
     // Same two notifications as GPIO37. Complete the release even if USB is unplugged.
     this->set_front_button(true, true);
@@ -187,12 +186,16 @@ class ButtonBLESecurity : public Component {
       this->finish_usb_press(true);
     });
   }
+  void track_usb_gesture() {
+    this->usb_tx_ = true;
+    this->usb_result_ = "Sending";
+  }
   void finish_usb_press(bool complete) {
     if (!this->usb_tx_) return;
     if (!complete) this->cancel_timeout("usb_release");
     this->usb_tx_ = false;
     this->usb_result_ = complete ? USB_SENT : "Interrupted";
-    ESP_LOGI("bridge", "USB startup: %s", this->usb_result_);
+    ESP_LOGI("bridge", "USB gesture: %s", this->usb_result_);
   }
 
   // Order matches Test sequence in ble-button.yaml. Each word is one notification.
@@ -246,7 +249,7 @@ class ButtonBLESecurity : public Component {
  private:
   uint32_t usb_quiet_since_{0};
   bool usb_tx_{false};
-  static constexpr char USB_SENT[] = "Front button tap completed";
+  static constexpr char USB_SENT[] = "Gesture completed";
   const char *usb_result_{"Idle"};
 
   struct Trial {

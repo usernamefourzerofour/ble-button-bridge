@@ -1,5 +1,9 @@
 # Open work
 
+## Verify USB gesture selectors (0.1.34)
+
+Record bridge and ESPHome versions. With the car parked, assign distinct harmless actions. Confirm the defaults on a fresh install and Off after upgrading a disabled switch. Select Long press for connection and Press for removal, power cycle, check one action per event and confirm both selections survived. Check that either Off choice cancels only its own pending gesture. Restore the desired selections. For the default removal gesture also run the checks below.
+
 ## Verify double press on USB removal (0.1.33)
 
 Park with distinct harmless actions. Confirm the standard HA **Double press** once and note firmware and ESPHome versions. Unplug with CMD green and check for exactly one matching action before power-off, including with Wi-Fi absent. Verify no competing Auto press. Test USB return while waiting for the Commander, a disconnected Commander through shutdown, a battery-only start, removal during sleep and a saved off setting. Check that USB startup still works after reconnecting.
@@ -58,7 +62,7 @@ The 0.1.4 baseline sent `C1 02` and `C3 01` alone, as in the reference sketch, a
 
 Confirm the first boot on 0.1.32 sets 300 seconds before testing a shorter interval. Confirm the shorter interval survives a second boot. Restore 300 seconds after testing.
 
-Use a parked vehicle and a harmless action. Set a 10 s interval. Test all four combinations of Auto press and Press on USB power across full power loss. Check the saved switches. With USB press enabled, let the Commander subscribe after 25 s. Expect one single press after the settling period, then a full 10 s before the selected gesture if Auto press is on. Reconnect BLE alone and verify no extra single. Unplug before subscription or turn the USB option off while waiting and check cancellation. With USB press disabled and Auto press restored on, check only the regular interval. Also check a battery-only start and USB reinsertion before shutdown.
+Use a parked vehicle and a harmless action. Set a 10 s interval. Set USB disconnect gesture to Off to isolate startup. Test all four combinations of Auto press on/off and USB connect gesture Press/Off across full power loss. Check the saved settings. With USB press enabled, let the Commander subscribe after 25 s. Expect one single press after the settling period, then a full 10 s before the selected gesture if Auto press is on. Reconnect BLE alone and verify no extra single. Unplug before subscription or turn the USB option off while waiting and check cancellation. With USB press disabled and Auto press restored on, check only the regular interval. Also check a battery-only start and USB reinsertion before shutdown.
 
 ## 3. Check the screen timeout (0.1.8)
 
